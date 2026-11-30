@@ -85,6 +85,20 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   position (K ×1.49, QB ×1.25, DST ×1.30, fitted on the other season) made the simulation worse:
   best of 20 −0.57 (95% CI −1.18 to +0.03; 113 better / 141 worse; 2025 +0.04, 2026 −1.71); with
   400 candidate games −0.25, with a 3% margin −0.35. The spread stays as is.
+- Expected targets (`lib/expected-targets.js`, coefficients in `lib/expected-targets-coef.json`):
+  WR/TE/RB targets predicted from recent share (last 5 games played), season share, snap share
+  (last game, last 3; nflverse snap_counts), the pre-game depth chart (nflverse depth_charts, only
+  the newest daily snapshot is read) and the recent share of same-position / all teammates who are
+  out. Fitted by least absolute error per position. Tested on the other season (2025 ↔ 2026):
+  targets per game missed 1.452 → 1.391 (when a same-position teammate was out 1.741 → 1.652);
+  DFS points per player 4.432 → 4.370 (WR 4.594 → 4.512, RB 4.813 → 4.752, TE 3.680 → 3.653 but
+  2026 alone 3.687 → 3.733); receiving yards 19.28 → 18.37 (both seasons better). Used by DFS
+  (Showdown and Classic; out = upload status, roster checks or missing from the upload, a lock
+  overrides) and the receiving tab (out = off ESPN's roster or ruled out; returners keep their
+  season usage). The receiving drawer shows expected targets, snap share and depth chart spot.
+  Examples: Van Jefferson (WAS WR4, one big game) wk 11 8.3 → 5.1 DK
+  (scored 0); Michael Mayer (TE2, Bowers out) wk 12 only 5.5 → 6.3 (scored 18.3): with Bowers out
+  in wk 11 he'd scored 1.4, so the data doesn't support a big TE2 bump on average.
 - DFS projects QB rushing and RB receiving from plain recent averages (the props tabs use the
   matchup-adjusted models). Only switch DFS after the backtest shows the models are better.
 - DFS availability comes from ESPN's rosters (`makeRosterNote` in `lib/dfs-projections.js`): a

@@ -689,12 +689,16 @@ function playerPanel(p, market) {
        ['Inside-the-10 share', p.inside10Share != null ? ppPct(p.inside10Share) : '—'], ['Opp vs position', d?.oppRank ? `${ppOrd(d.oppRank.rank)} of ${d.oppRank.of}` : '—']]
     : [['Projection', `${p.projected} yds`], ['Floor – ceiling', `${p.floor}–${p.ceiling}`], ['Over projection', games.length ? `${over} of ${games.length}` : '—'],
        ...(market === 'rush' && p.projCarries != null ? [['Proj carries', p.projCarries]] : market === 'rec' && p.projReceptions != null ? [['Proj receptions', p.projReceptions]] : []),
+       ...(market === 'rec' && p.expectedTargets != null ? [['Expected targets', p.expectedTargets]] : []),
+       ...(market === 'rec' && p.snapShare != null ? [['Snap share', `${p.snapShare}% last game · ${p.snapShare3}% L3`]] : []),
+       ...(market === 'rec' && p.depthRank != null ? [['Depth chart', `${p.position}${p.depthRank}`]] : []),
        [`${d?.volLabel || 'Volume'} (L5)`, volL5 ?? '—'], [market === 'pass' ? 'TDs (season)' : 'Share (L3)', market === 'pass' ? games.reduce((x, g) => x + g.tds, 0) : ppPct(d?.shareL3)], ['Opp vs position', d?.oppRank ? `${ppOrd(d.oppRank.rank)} of ${d.oppRank.of}` : '—']];
   const sigs = (p.signals || []).map(s => `<div class="pp-signal"><span class="pp-tag ${s.active ? 'on' : ''}">${s.active ? '✓' : '·'} ${ppEsc(s.label)}</span><p>${ppEsc(ppSignalReason(s, d, p, market))}</p></div>`).join('');
   return `
     ${p.injured ? `<div class="pp-warn">⚠ ${ppEsc(p.injuryStatus || 'Injury designation')}: check status before betting</div>` : ''}
     ${p.returning ? `<div class="pp-warn">Missed recent games: last played week ${p.returning.lastWeekPlayed}. Projected from his role this season; his first game back may be limited.</div>` : ''}
     ${p.sharingWith?.length ? `<div class="pp-warn">${ppEsc(p.sharingWith.join(', '))} ${p.sharingWith.length > 1 ? 'are' : 'is'} returning from missed games. This projection is lowered for the targets he takes back.</div>` : ''}
+    ${market === 'rec' && p.vacatedShare ? `<div class="pp-warn">Teammates at his position who are out had ${p.vacatedShare}% of the team's targets lately. His expected targets include part of that.</div>` : ''}
     ${p.unmodeledTeammates?.length ? `<div class="pp-warn">⚠ ${ppEsc(p.unmodeledTeammates.join(', '))} ${p.unmodeledTeammates.length > 1 ? 'are' : 'is'} active on the roster with no recorded usage this season (IR return or new addition the stats haven't caught up to) — this projection doesn't account for them taking touches</div>` : ''}
     <div class="pp-section"><div class="pp-t">This week</div>
       <div class="pp-kv">${tiles.map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
@@ -1276,7 +1280,7 @@ function buildAllPlaysPool(raw) {
     detailStats:[['Projected Yds', p.projected],['Floor – Ceiling', p.floor+' – '+p.ceiling],['Proj Carries', p.projCarries ?? '—'],['Carries (L5)', p.carries]] }));
   const rec = raw.rec.map(p => ({ name:p.name, propType:'REC', typeLabel:'REC', position:p.position, team:p.team, opponent:p.opponent, gameId:p.gameId,
     displayValue:p.projected+' yds', normalizedValue:Math.min(100,(p.projected/150)*100), rawValue:p.projected, signalCount:p.signalCount, badge:p.badge, signals:p.signals, ci:p.ci, src:p,
-    detailStats:[['Projected Yds', p.projected],['Floor – Ceiling', p.floor+' – '+p.ceiling],['Proj Receptions', p.projReceptions ?? '—'],['Targets (L5)', p.targets]] }));
+    detailStats:[['Projected Yds', p.projected],['Floor – Ceiling', p.floor+' – '+p.ceiling],['Proj Receptions', p.projReceptions ?? '—'],['Expected targets', p.expectedTargets ?? '—'],['Targets (L5)', p.targets]] }));
   const pass = raw.pass.map(p => ({ name:p.name, propType:'PASS', typeLabel:'PASS', position:'QB', team:p.team, opponent:p.opponent, gameId:p.gameId,
     displayValue:p.projected+' yds', normalizedValue:Math.min(100,(p.projected/350)*100), rawValue:p.projected, signalCount:p.signalCount, badge:p.badge, signals:p.signals, ci:p.ci, src:p,
     detailStats:[['Projected Yds', p.projected],['Floor – Ceiling', p.floor+' – '+p.ceiling],['Attempts (L5)', p.attempts]] }));

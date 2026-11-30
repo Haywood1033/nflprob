@@ -10,6 +10,15 @@ const { poolFromRoster, returningPlayers } = require('../lib/roster-pool.js');
 
 const { playerDetail } = require('../lib/player-detail.js');
 const { loadCalibration, applyYardsCalibration, seasonAverage, blendVolume } = require('../lib/calibration.js');
+const { teamTargetModel, fetchSnapIndex, fetchDepthIndex } = require('../lib/expected-targets.js');
+
+// Who's out, by ESPN's roster: off it, or ruled out. Names compared without suffixes/punctuation.
+const bare = s => String(s || '').toLowerCase().replace(/[.'’]/g, '').replace(/\s+(jr|sr|ii|iii|iv|v)$/, '').replace(/\s+/g, ' ').trim();
+function outByRoster(roster) {
+  if (!roster || Object.keys(roster).length < 30) return () => false;
+  const active = new Set(Object.values(roster).filter(e => !e.definitelyOut).map(e => bare(e.displayName)));
+  return name => !active.has(bare(name));
+}
 
 let cache = { data: null, timestamp: null, key: null };
 // Pass-catching backs join the receiving board at this many targets a game lately.
@@ -78,6 +87,8 @@ async function handler(req, res) {
   const distinctAbbrs = [...new Set(schedule.flatMap(g => [g.homeAbbr, g.awayAbbr]))];
   const rosterEntries = await Promise.all(distinctAbbrs.map(async abbr => [abbr, await fetchTeamRoster(abbr)]));
   const rosterCache = Object.fromEntries(rosterEntries);
+  // Expected targets (lib/expected-targets.js): snap share, depth chart, teammates out.
+  const [snaps, depth] = await Promise.all([fetchSnapIndex(year).catch(() => null), fetchDepthIndex(year).catch(() => null)]);
 
   for (const g of schedule) {
     const homeEff = teamRows ? computeTeamEfficiency(teamRows, g.homeAbbr, throughWeek) : null;
@@ -119,10 +130,18 @@ async function handler(req, res) {
       const missedBy = new Map(returning.map(r => [r.name, r.missedShare]));
       const returnShare = Math.min(0.4, [...returnUsage.entries()].reduce((x, [n, u]) => x + (u.recentShare ?? 0) * (missedBy.get(n) ?? 1), 0));
       const returnNames = [...returnUsage.keys()];
+      const targetModel = teamTargetModel({ rows: playerRows, team: toNflverseAbbr(t.abbr), throughWeek, snaps, depth, isOut: outByRoster(roster) });
 
       for (const candidate of pool) {
         const usage = candidate.returning ? returnUsage.get(candidate.name) : computeRecUsage(playerRows, candidate.name, candidate.histTeam, throughWeek, recencyWindow(throughWeek), REC_POSITIONS);
         if (!usage) continue;
+        // Expected targets replace the recent share (returners keep their season usage).
+        const expected = !candidate.returning && usage.recentShare != null && usage.teamWeightedTargetsPerGame ? targetModel(candidate.name, usage.teamWeightedTargetsPerGame) : null;
+        if (expected && usage.recentShare > 0) {
+          const factor = Math.max(0.3, Math.min(3, expected.share / usage.recentShare));
+          usage.recentShare *= factor;
+          usage.receptions *= factor;
+        }
         if (!candidate.returning && returnShare > 0) {
           if (usage.recentShare != null) usage.recentShare *= 1 - returnShare;
           else usage.weightedTargets = (usage.weightedTargets ?? usage.targets) * (1 - returnShare);
@@ -145,6 +164,11 @@ async function handler(req, res) {
           floor: proj.floor,
           ceiling: proj.ceiling,
           targets: usage.targets,
+          expectedTargets: usage.recentShare != null && usage.teamWeightedTargetsPerGame ? +(usage.recentShare * usage.teamWeightedTargetsPerGame).toFixed(1) : null,
+          snapShare: expected ? Math.round(expected.lastSnap * 100) : null,
+          snapShare3: expected ? Math.round(expected.avgSnap3 * 100) : null,
+          depthRank: expected ? expected.depthRank : null,
+          vacatedShare: expected && expected.vacSame > 0 ? Math.round(expected.vacSame * 100) : null,
           projReceptions: blendVolume(rawProj.projReceptions, usage.receptions / usage.games), // see lib/calibration.js
           signals: sig.signals,
           signalCount: sig.count,
