@@ -10,15 +10,7 @@ const { poolFromRoster, returningPlayers } = require('../lib/roster-pool.js');
 
 const { playerDetail } = require('../lib/player-detail.js');
 const { loadCalibration, applyYardsCalibration, seasonAverage, blendVolume } = require('../lib/calibration.js');
-const { teamTargetModel, fetchSnapIndex, fetchDepthIndex } = require('../lib/expected-targets.js');
-
-// Who's out, by ESPN's roster: off it, or ruled out. Names compared without suffixes/punctuation.
-const bare = s => String(s || '').toLowerCase().replace(/[.'’]/g, '').replace(/\s+(jr|sr|ii|iii|iv|v)$/, '').replace(/\s+/g, ' ').trim();
-function outByRoster(roster) {
-  if (!roster || Object.keys(roster).length < 30) return () => false;
-  const active = new Set(Object.values(roster).filter(e => !e.definitelyOut).map(e => bare(e.displayName)));
-  return name => !active.has(bare(name));
-}
+const { teamTargetModel, fetchSnapIndex, fetchDepthIndex, outByRoster } = require('../lib/expected-targets.js');
 
 let cache = { data: null, timestamp: null, key: null };
 // Pass-catching backs join the receiving board at this many targets a game lately.

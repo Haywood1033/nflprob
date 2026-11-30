@@ -12,6 +12,7 @@ const { resolveStarter } = require('../lib/qb-starter.js');
 
 const { playerDetail } = require('../lib/player-detail.js');
 const { loadCalibration, applyYardsCalibration, seasonAverage, blendVolume } = require('../lib/calibration.js');
+const { teamTargetModel, fetchSnapIndex, fetchDepthIndex, outByRoster } = require('../lib/expected-targets.js');
 
 let cache = { data: null, timestamp: null, key: null };
 // A starting QB joins the rushing board when he averages this many carries a game lately
@@ -80,6 +81,7 @@ async function handler(req, res) {
   const distinctAbbrs = [...new Set(schedule.flatMap(g => [g.homeAbbr, g.awayAbbr]))];
   const rosterEntries = await Promise.all(distinctAbbrs.map(async abbr => [abbr, await fetchTeamRoster(abbr)]));
   const rosterCache = Object.fromEntries(rosterEntries);
+  const [snaps, depth] = await Promise.all([fetchSnapIndex(year).catch(() => null), fetchDepthIndex(year).catch(() => null)]);
 
   for (const g of schedule) {
     const homeEff = teamRows ? computeTeamEfficiency(teamRows, g.homeAbbr, throughWeek) : null;
@@ -111,10 +113,18 @@ async function handler(req, res) {
         if (u && u.carries / u.games >= QB_MIN_CARRIES) pool.push({ name: qb.name, histTeam: qbTeam, position: 'QB' });
       }
 
+      // Expected carries (lib/expected-targets.js, field 'carries'): snap share, depth chart, backs out.
+      const carryModel = teamTargetModel({ rows: playerRows, team: toNflverseAbbr(t.abbr), throughWeek, snaps, depth, isOut: outByRoster(roster), field: 'carries' });
       for (const candidate of pool) {
         const position = candidate.position === 'QB' ? 'QB' : 'RB';
         const usage = computeRushUsage(playerRows, candidate.name, candidate.histTeam, throughWeek, recencyWindow(throughWeek), { position });
         if (!usage) continue;
+        const expected = position === 'RB' ? carryModel(candidate.name) : null;
+        let carryFactor = 1;
+        if (expected && usage.recentShare > 0 && usage.teamWeightedCarriesPerGame) {
+          carryFactor = Math.max(0.3, Math.min(3, expected.targets / (usage.recentShare * usage.teamWeightedCarriesPerGame)));
+          usage.recentShare *= carryFactor;
+        }
         const defAllowed = computeRushDefenseAllowed(teamRows, t.oppAbbr, throughWeek, recencyWindow(throughWeek), toNflverseAbbr);
         const rawProj = projectRushYards(usage, defAllowed, t.implied);
         if (!rawProj) continue;
@@ -132,7 +142,11 @@ async function handler(req, res) {
           floor: proj.floor,
           ceiling: proj.ceiling,
           carries: usage.carries,
-          projCarries: blendVolume(rawProj.projCarries, usage.carries / usage.games), // see lib/calibration.js
+          projCarries: blendVolume(rawProj.projCarries, usage.carries / usage.games * carryFactor), // see lib/calibration.js
+          snapShare: expected ? Math.round(expected.lastSnap * 100) : null,
+          snapShare3: expected ? Math.round(expected.avgSnap3 * 100) : null,
+          depthRank: expected ? expected.depthRank : null,
+          vacatedShare: expected && expected.vacSame > 0 ? Math.round(expected.vacSame * 100) : null,
           signals: sig.signals,
           signalCount: sig.count,
           badge: sig.badge,

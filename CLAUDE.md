@@ -96,6 +96,10 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   (Showdown and Classic; out = upload status, roster checks or missing from the upload, a lock
   overrides) and the receiving tab (out = off ESPN's roster or ruled out; returners keep their
   season usage). The receiving drawer shows expected targets, snap share and depth chart spot.
+  Expected carries (same model, field 'carries', RB; team total = every carry): carries per game
+  missed 2.735 → 2.590 (other season), with another RB out 3.522 → 3.136; DFS RB points 4.813 →
+  4.671 with both (2025 4.753 → 4.594, 2026 4.918 → 4.808); all positions 4.432 → 4.346. Used by
+  DFS and the rushing tab (drawer: snap share, depth chart). QBs keep their plain rushing average.
   Examples: Van Jefferson (WAS WR4, one big game) wk 11 8.3 → 5.1 DK
   (scored 0); Michael Mayer (TE2, Bowers out) wk 12 only 5.5 → 6.3 (scored 18.3): with Bowers out
   in wk 11 he'd scored 1.4, so the data doesn't support a big TE2 bump on average.
