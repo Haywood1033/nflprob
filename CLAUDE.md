@@ -76,7 +76,10 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   exposure cap. Replay with correlations from the other season: best of 20 106.41 → 109.29 (+2.88,
   95% CI +2.17 to +3.63; 200 better / 104 worse; 2025 +2.01, 2026 +4.50), within 90% of the best
   possible 24.1% → 32.7%; average lineup 84.9 → 83.6 (by design). Without correlations +2.16;
-  letting any captain in +1.80 (so the top-4 rule stays). One lineup stays the plain optimizer.
+  letting any captain in +1.80 (so the top-4 rule stays). The optimizer's lineups are candidates,
+  not guaranteed: the top-projected lineup was left out in 142 of 370 games; forcing it in (in
+  place of the last pick) changed best of 20 by −0.07 (95% CI −0.15 to +0.01; 3 better / 5 worse),
+  so it isn't forced. If the simulation picks fewer than asked, optimizer lineups fill the rest.
   Tested, not shipped: the spread is too narrow for K, QB and DST (24.5% / 21.6% / 20.5% of
   player-games beat projection + spread vs ~16% expected; RB/WR/TE are right). Widening them by
   position (K ×1.49, QB ×1.25, DST ×1.30, fitted on the other season) made the simulation worse:
