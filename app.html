@@ -938,7 +938,10 @@ function totalEdgeText(edge) {
 }
 function weatherLabel(w) {
   if (!w || !Object.keys(w).length) return ''; if (w.dome) return '🏟 Dome';
-  const parts=[]; if (w.t!=null) parts.push(w.t+'°F'); if (w.w!=null) parts.push(w.w+'mph'+(w.c?' '+w.c:'')); if (w.s) parts.push(w.s);
+  const parts=[]; if (w.t!=null) parts.push(w.t+'°F'); if (w.w!=null) parts.push(w.w+'mph'+(w.c?' '+w.c:''));
+  const wet = w.rain>=0.01 || (w.pop!=null && w.pop>=40);
+  if (w.s) parts.push(w.s + (wet && w.pop!=null ? ' '+w.pop+'%' : ''));
+  if (w.rain>=0.05) parts.push(w.rain.toFixed(2)+'" rain');
   return parts.join(' · ');
 }
 let slateGames = [];
