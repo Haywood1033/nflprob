@@ -131,8 +131,10 @@ async function handler(req, res) {
         const expected = !candidate.returning && usage.recentShare != null && usage.teamWeightedTargetsPerGame ? targetModel(candidate.name, usage.teamWeightedTargetsPerGame) : null;
         if (expected && usage.recentShare > 0) {
           const factor = Math.max(0.3, Math.min(3, expected.share / usage.recentShare));
+          const rawPerGame = usage.targets / usage.games;
+          // Receptions scale from his raw targets a game to the expected targets.
+          if (rawPerGame > 0) usage.receptions *= (usage.recentShare * factor * usage.teamWeightedTargetsPerGame) / rawPerGame;
           usage.recentShare *= factor;
-          usage.receptions *= factor;
         }
         if (!candidate.returning && returnShare > 0) {
           if (usage.recentShare != null) usage.recentShare *= 1 - returnShare;

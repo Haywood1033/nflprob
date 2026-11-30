@@ -25,3 +25,12 @@ test('expected targets: no snap data means no model', () => {
   assert.equal(teamTargetModel({ rows, team: 'LV', throughWeek: 6, snaps: new Map() })('Wr One'), null);
   assert.equal(teamTargetModel({ rows, team: 'LV', throughWeek: 6, snaps })('Nobody'), null);
 });
+
+test('DFS red zone: a bigger red-zone share means more expected TDs for a back', () => {
+  const { redZoneTds } = require('../lib/dfs-projections.js');
+  const low = redZoneTds('RB', 0.5, { rzTouchShare: 0.1, inside10Share: 0.1 }, 24);
+  const high = redZoneTds('RB', 0.5, { rzTouchShare: 0.5, inside10Share: 0.5 }, 24);
+  assert.ok(high > low + 0.3);
+  assert.equal(redZoneTds('WR', 0.4, { rzTouchShare: 0.5 }, 24), 0.4); // WRs keep their rates
+  assert.equal(redZoneTds('RB', 0.4, null, null), 0.4);               // no game context: unchanged
+});

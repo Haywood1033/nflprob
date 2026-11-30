@@ -96,6 +96,11 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   (Showdown and Classic; out = upload status, roster checks or missing from the upload, a lock
   overrides) and the receiving tab (out = off ESPN's roster or ruled out; returners keep their
   season usage). The receiving drawer shows expected targets, snap share and depth chart spot.
+  After fixing receptions/TDs to scale from raw targets a game (they had used the share basis):
+  all positions 4.432 → 4.340 with expected targets and carries (WR 4.510, TE 3.631, RB 4.671).
+  Red zone in DFS TDs (`RZ_TD_COEF` in lib/dfs-projections.js, play-by-play red-zone and inside-10
+  touch share × implied points): RBs only, RMSE 6.799 → 6.737, MAE 4.671 → 4.661 (other season);
+  TE 5.219 → 5.223 and WR 6.349 → 6.361 got worse, so they keep their per-target TD rates.
   Expected carries (same model, field 'carries', RB; team total = every carry): carries per game
   missed 2.735 → 2.590 (other season), with another RB out 3.522 → 3.136; DFS RB points 4.813 →
   4.671 with both (2025 4.753 → 4.594, 2026 4.918 → 4.808); all positions 4.432 → 4.346. Used by
