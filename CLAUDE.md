@@ -144,6 +144,14 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   zeroes a player it lists as practice squad (DEV) or released (CUT) for that team, because ESPN
   can lag: 2026 wk 12, Elijah Mitchell (PHI) was still active on ESPN, practice squad since wk 11. A practice-squad
   player elevated for the game shows zero until ESPN moves him; the owner can lock him in.
+- New starting QB (`projectQB` in lib/dfs-projections.js): when his recent passes a game are under
+  70% of the team's season average (a backup's mop-up snaps: Mason Rudolph 2026 wk 13, 3 and 15
+  passes, projected 8.2), half the missing passes are added at league-average per-pass yards / TD /
+  INT rates. 691 named-QB starts 2025-26: average miss 6.608 → 6.547 (2025 6.706 → 6.623, 2026
+  6.440 → 6.416); the 64 affected starts 7.92 → 7.27 (projected 8.46 → 12.12, scored 12.99). Scaling
+  his own per-pass rates instead was worse (6.633; Dillon Gabriel 6 → 43); all of the missing passes
+  7.90, three quarters 7.40 (the half was picked on these games). Rudolph 8.2 → 12.9. QB passing TDs
+  are still a plain recent average (Stroud 3.3 a game over his last 4); worth testing a pull-back.
 - DST projections (`projectDst` in lib/dfs-projections.js): season averages for sacks / INTs /
   fumble recoveries, defensive and return TDs at the league rate (~0.06 a game), instead of the
   last-5-games average (PIT 2026 wk 12's two defensive TDs added ~2.6 projected points the next
