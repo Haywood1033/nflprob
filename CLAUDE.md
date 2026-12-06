@@ -101,6 +101,12 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   Red zone in DFS TDs (`RZ_TD_COEF` in lib/dfs-projections.js, play-by-play red-zone and inside-10
   touch share × implied points): RBs only, RMSE 6.799 → 6.737, MAE 4.671 → 4.661 (other season);
   TE 5.219 → 5.223 and WR 6.349 → 6.361 got worse, so they keep their per-target TD rates.
+  Team targets a game (`teamSeasonVolume` in lib/rec-scoring.js): the team's season average,
+  shrunk toward the league's 31 by 4 games, instead of a recency-weighted average over the
+  player's own games (one 45-target blowout, TB 2026 wk 12, put the team at 40+ and stacked three
+  TB receivers in Classic lineups). Team targets missed 6.07 → 5.81 (2025), 7.00 → 6.51 (2026);
+  DFS points per player 4.344 → 4.319 (WR 4.510 → 4.467, TE 3.627 → 3.604); receiving yards
+  18.38 → 18.10 (both seasons better). `setTeamVolume('weighted')` restores the old way.
   Expected carries (same model, field 'carries', RB; team total = every carry): carries per game
   missed 2.735 → 2.590 (other season), with another RB out 3.522 → 3.136; DFS RB points 4.813 →
   4.671 with both (2025 4.753 → 4.594, 2026 4.918 → 4.808); all positions 4.432 → 4.346. Used by
