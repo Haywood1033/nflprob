@@ -120,3 +120,12 @@ test('DFS: only the kicker who has been kicking gets the team kicker projection'
   const noRegular = makeKickerNote({ uploadedPlayers: up.filter(r => r.id !== '4'), playerRowsAll: rows.filter(r => r.player_display_name !== 'Justin Tucker'), throughWeek: 13, rosterNote: null, forceActive: new Set() });
   assert.equal(noRegular('New Guy', 'KC'), null);            // the regular (Butker) is out: the new kicker gets it
 });
+
+test('DFS: kicker spread comes from his kicking, not zeros', () => {
+  const { projectOneRow } = require('../lib/dfs-projections.js');
+  const rows = [3, 14, 7, 12, 2, 10].map((pts, i) => ({ player_display_name: 'Kick Er', team: 'HOU', position: 'K', season_type: 'REG', week: String(i + 1), fg_made_30_39: String(Math.floor(pts / 4)), pat_made: String(pts % 4) }));
+  const projectors = { projectKicker: () => ({ fg019: 0, fg2029: 0.5, fg3039: 0.7, fg4049: 0.5, fg50: 0.3, patMade: 2.4 }) };
+  const p = projectOneRow({ id: 'k', name: 'Kick Er', position: 'K', teamAbbrev: 'HOU', salary: 5000, status: '' },
+    { home: 'HOU', away: 'PIT', projectors, benchedQbNote: () => null, staleRoleNote: () => null, unmodeledTeammates: () => [], playerRowsFor: () => rows, throughWeek: 6 });
+  assert.ok(p.sd > 3, `kicker spread ${p.sd}`);
+});

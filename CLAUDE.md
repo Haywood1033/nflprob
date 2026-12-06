@@ -152,6 +152,12 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   his own per-pass rates instead was worse (6.633; Dillon Gabriel 6 → 43); all of the missing passes
   7.90, three quarters 7.40 (the half was picked on these games). Rudolph 8.2 → 12.9. QB passing TDs
   are still a plain recent average (Stroud 3.3 a game over his last 4); worth testing a pull-back.
+  Applies only to this week's starter (not benched) with passing history for the team: the first
+  version also gave backups with no passes half the team's volume (Will Howard / Drew Allar).
+- Kicker spread (`dkKickerActual`): the per-player spread used dkActualPoints, which has no
+  kicking, so every kicker read ~1 point of spread and the simulation treated kickers as near-sure
+  (Fairbairn 2026 wk 13 in 13-16 of 20 lineups). Now from his FG/XP points (~4). The replay
+  backtests always scored kickers correctly, so their results stand.
 - DST projections (`projectDst` in lib/dfs-projections.js): season averages for sacks / INTs /
   fumble recoveries, defensive and return TDs at the league rate (~0.06 a game), instead of the
   last-5-games average (PIT 2026 wk 12's two defensive TDs added ~2.6 projected points the next
