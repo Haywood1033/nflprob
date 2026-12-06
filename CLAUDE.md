@@ -107,6 +107,11 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   TB receivers in Classic lineups). Team targets missed 6.07 → 5.81 (2025), 7.00 → 6.51 (2026);
   DFS points per player 4.344 → 4.319 (WR 4.510 → 4.467, TE 3.627 → 3.604); receiving yards
   18.38 → 18.10 (both seasons better). `setTeamVolume('weighted')` restores the old way.
+  Classic team rules (`teamRuleViolators` in lib/classic-optimizer.js; 25 past weeks, 2025-26, each
+  as a Classic slate from the Showdown replay pools with approximate salaries, best of 20): at most
+  2 WR/TE per team +1.35 (95% CI −0.14 to +2.85; 3 better / 0 worse): the default. No RB with his
+  own WR/TE −6.56 (CI −12.0 to −1.1; 7 better / 13 worse) and one TE only −0.89 (noise, 10 / 8):
+  available in the optimizer, off.
   Expected carries (same model, field 'carries', RB; team total = every carry): carries per game
   missed 2.735 → 2.590 (other season), with another RB out 3.522 → 3.136; DFS RB points 4.813 →
   4.671 with both (2025 4.753 → 4.594, 2026 4.918 → 4.808); all positions 4.432 → 4.346. Used by

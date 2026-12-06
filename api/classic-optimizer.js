@@ -35,6 +35,10 @@ module.exports = async function handler(req, res) {
       maxExposure: Number(maxExposure) || 0.35,
       lockedIds: Array.isArray(lockedIds) ? lockedIds : [],
       excludedIds: Array.isArray(excludedIds) ? excludedIds : [],
+      // At most 2 WR/TE from one team (25 past weeks as Classic slates: best of 20 +1.35, 3 better /
+      // 0 worse). Tested, not used: no RB with his own WR/TE −6.56 (13 worse / 7 better); one TE
+      // only −0.89 (noise). See CLAUDE.md.
+      teamRules: { maxReceiversPerTeam: 2 },
     });
 
     if (!lineups.length) {
