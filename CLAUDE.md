@@ -136,6 +136,12 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   zeroes a player it lists as practice squad (DEV) or released (CUT) for that team, because ESPN
   can lag: 2026 wk 12, Elijah Mitchell (PHI) was still active on ESPN, practice squad since wk 11. A practice-squad
   player elevated for the game shows zero until ESPN moves him; the owner can lock him in.
+- DST projections (`projectDst` in lib/dfs-projections.js): season averages for sacks / INTs /
+  fumble recoveries, defensive and return TDs at the league rate (~0.06 a game), instead of the
+  last-5-games average (PIT 2026 wk 12's two defensive TDs added ~2.6 projected points the next
+  week and put the Steelers in 12/20 lineups). DK DST points on 2025-26 games, same points-allowed
+  input: average miss 4.30 → 4.18 (2025 4.37 → 4.23, 2026 4.20 → 4.09); after a TD-heavy stretch
+  (42 games) 4.78 → 4.06.
 - Kickers (`makeKickerNote` in lib/dfs-projections.js): kicker points come from the team's FG/XP
   rates, so every K on a team used to get the same projection (2026 wk 13 KC@LA: Joshua Karty, no
   attempts all season, projected like Brandon McManus; both made Showdown lineups). Now a K projects
