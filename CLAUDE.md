@@ -80,6 +80,14 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   not guaranteed: the top-projected lineup was left out in 142 of 370 games; forcing it in (in
   place of the last pick) changed best of 20 by −0.07 (95% CI −0.15 to +0.01; 3 better / 5 worse),
   so it isn't forced. If the simulation picks fewer than asked, optimizer lineups fill the rest.
+  Industry-feature tests (Dec 2026; SaberSim / Stokastic / LineupHQ settings, each on our replays):
+  Showdown (370 games, vs the simulation): min 2 unique players between lineups +0.43 best of 20
+  (95% CI −0.02 to +0.88; 82 better / 78 worse; within 90% of best 32.7% → 34.1%): shipped
+  (`minUnique` in lib/dfs-sim.js); 3 unique −1.67 (worse); min salary used $48,000 −0.21 / $49,000
+  −0.03 (no effect). Classic (25 weeks): QB stacks (QB + 1 or 2 of his WR/TE, with or without an
+  opposing bring-back) +0.38 / −1.66 / −3.34 / −1.74 (noise or worse); a Classic simulation like
+  Showdown's −3.9 to −7.8 in four settings (worse). Not testable here: ownership projections and
+  contest (field) simulation, the main thing those tools add: no ownership history.
   Tested, not shipped: the spread is too narrow for K, QB and DST (24.5% / 21.6% / 20.5% of
   player-games beat projection + spread vs ~16% expected; RB/WR/TE are right). Widening them by
   position (K ×1.49, QB ×1.25, DST ×1.30, fitted on the other season) made the simulation worse:

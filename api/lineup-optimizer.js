@@ -52,9 +52,10 @@ module.exports = async function handler(req, res) {
     // Two or more lineups: chosen by simulating the game (lib/dfs-sim.js). On 370 replayed games
     // the best of 20 rose +2.88 points vs the optimizer (95% CI +2.17 to +3.63; better in 200
     // games, worse in 104; both seasons) and lineups within 90% of the best possible went from 24%
-    // to 33% of games. One lineup stays the highest-projected build. If the simulation comes up
-    // short of the count, the optimizer's lineups fill the rest.
-    let lineups = count > 1 ? simLineups(pool, opts) : optimizeLineups(pool, opts);
+    // to 33% of games. If the simulation comes up short of the count, the optimizer's lineups fill
+    // the rest. Every two lineups differ by at least 2 players (minUnique): best of 20 +0.43 (95% CI
+    // −0.02 to +0.88), within 90% of the best possible 32.7% → 34.1%; 3 players was worse (−1.67).
+    let lineups = count > 1 ? simLineups(pool, { ...opts, minUnique: 2 }) : optimizeLineups(pool, opts);
     if (count > 1 && lineups.length < count) {
       const have = new Set(lineups.map(l => l.captain.id + '|' + l.flex.map(p => p.id).sort().join(',')));
       for (const l of optimizeLineups(pool, opts)) {

@@ -38,3 +38,16 @@ test('lineups: 20 distinct, salary cap, rules respected, same input → same lin
   const withLock = simLineups(pool, { count: 5, lockedIds: ['10'], excludedIds: ['2'], table, candidateSims: 40, evalSims: 300 });
   assert.ok(withLock.every(l => [l.captain, ...l.flex].some(p => p.id === '10') && ![l.captain, ...l.flex].some(p => p.id === '2')));
 });
+
+test('simulation: minUnique keeps every two lineups at least that many players apart', () => {
+  const { simLineups } = require('../lib/dfs-sim.js');
+  const pool = [];
+  const pos = ['QB', 'RB', 'WR', 'WR', 'TE', 'K', 'DST', 'WR', 'RB', 'WR'];
+  for (const team of ['AAA', 'BBB']) pos.forEach((p, i) => pool.push({ id: team + i, name: team + i, pos: p, team, salary: 3000 + 700 * (9 - i), points: 4 + 2 * (9 - i), sd: 5 }));
+  const ls = simLineups(pool, { count: 6, minUnique: 2, candidateSims: 60, evalSims: 300, maxExposure: 1 });
+  const ids = l => new Set([l.captain.id, ...l.flex.map(p => p.id)]);
+  for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) {
+    const a = ids(ls[i]), b = ids(ls[j]);
+    assert.ok([...a].filter(x => b.has(x)).length <= 4);
+  }
+});
