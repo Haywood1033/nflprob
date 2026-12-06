@@ -92,6 +92,10 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   steps (average top exposure 68% across the replay). Holding a hard 35% cap was worse: best of 20
   −1.44 (95% CI −2.05 to −0.82; 89 better / 123 worse; within 90% of best 34.1% → 30.3%); with a
   $46,000 / $48,000 salary floor −1.40 / −1.58. So heavy exposure to the top projection is kept.
+  Tested, not shipped: a DFS correction by snap share (players who barely played on offense last
+  game projected 2.10, scored 1.74; WR4+ on the depth chart 3.34 vs 2.93; regulars 8.85 vs 9.45).
+  Multipliers by last-game or last-3 snap share, fit on one season: MAE 4.333 → 4.355 / 4.333,
+  RMSE 6.226 → 6.208 / 6.199, and the two seasons' multipliers disagreed. Not shipped.
   Tested, not shipped: the spread is too narrow for K, QB and DST (24.5% / 21.6% / 20.5% of
   player-games beat projection + spread vs ~16% expected; RB/WR/TE are right). Widening them by
   position (K ×1.49, QB ×1.25, DST ×1.30, fitted on the other season) made the simulation worse:
@@ -172,7 +176,8 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
 - **Deploy:** Vercel deploys `main` automatically; there's no build step. Pushing straight to `main`
   is fine for this project. A hard refresh (Cmd+Shift+R) may be needed after a deploy.
 - **DFS page views:** after a file loads, the Lineup Builder shows the build controls on top and
-  four views (Players, Lineups, Exposure, Projections) in `dfsShowView`; a build switches to
+  four views (Players, Lineups, Exposure, Projections) in `dfsShowView`; tapping a name in Players
+  opens the projection note, and a 0.0 player shows the reason under his name; a build switches to
   Lineups; lock / exclude changes keep the last build visible with a "Rebuild" note.
 - **Mobile scrolling:** on touch screens the document never scrolls: `html`/`body` are a fixed-height
   column (header, tab bar, then `#scroller`, which is the only thing that scrolls). Desktop keeps
