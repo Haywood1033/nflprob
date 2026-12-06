@@ -128,6 +128,11 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   zeroes a player it lists as practice squad (DEV) or released (CUT) for that team, because ESPN
   can lag: 2026 wk 12, Elijah Mitchell (PHI) was still active on ESPN, practice squad since wk 11. A practice-squad
   player elevated for the game shows zero until ESPN moves him; the owner can lock him in.
+- Kickers (`makeKickerNote` in lib/dfs-projections.js): kicker points come from the team's FG/XP
+  rates, so every K on a team used to get the same projection (2026 wk 13 KC@LA: Joshua Karty, no
+  attempts all season, projected like Brandon McManus; both made Showdown lineups). Now a K projects
+  only if he kicked for the team in its last 3 games, or no kicker who did is available (the
+  regular is Out / off the roster). A lock overrides.
 - Players back from an absence (`returningPlayers` in `lib/roster-pool.js`): active on ESPN's
   roster, a real role this season (WR/TE 4+ targets, RB 8+ carries a game), missed the team's
   latest game. Receiving and anytime TD always include them, projected from the season, tagged

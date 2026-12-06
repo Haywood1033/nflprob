@@ -96,3 +96,27 @@ test('DFS: the league roster catches a practice-squad move ESPN missed', () => {
   assert.equal(makeRosterNote({ PHI: espn }, null)('Elijah Mitchell', 'PHI', 'RB'), null); // league file didn't load
   assert.equal(makeRosterNote({}, indexRoster(rows.slice(-3)))('Kenneth Walker', 'PHI', 'RB'), null); // thin listing
 });
+
+test('DFS: only the kicker who has been kicking gets the team kicker projection', () => {
+  const { makeKickerNote } = require('../lib/dfs-projections.js');
+  const rows = [];
+  for (let w = 10; w <= 13; w++) {
+    rows.push({ player_display_name: 'Brandon McManus', team: 'LA', position: 'K', week: String(w), season_type: 'REG', fg_att: '2', pat_att: '3' });
+    rows.push({ player_display_name: 'Joshua Karty', team: 'LA', position: 'K', week: String(w), season_type: 'REG', fg_att: '0', pat_att: '0' });
+    rows.push({ player_display_name: w === 13 ? 'Justin Tucker' : 'Harrison Butker', team: 'KC', position: 'K', week: String(w), season_type: 'REG', fg_att: '2', pat_att: '2' });
+  }
+  const up = [
+    { id: '1', name: 'Brandon McManus', position: 'K', teamAbbrev: 'LAR', status: '' },
+    { id: '2', name: 'Joshua Karty', position: 'K', teamAbbrev: 'LAR', status: '' },
+    { id: '3', name: 'Harrison Butker', position: 'K', teamAbbrev: 'KC', status: 'OUT' },
+    { id: '4', name: 'Justin Tucker', position: 'K', teamAbbrev: 'KC', status: '' },
+    { id: '5', name: 'New Guy', position: 'K', teamAbbrev: 'KC', status: '' },
+  ];
+  const note = makeKickerNote({ uploadedPlayers: up, playerRowsAll: rows, throughWeek: 13, rosterNote: null, forceActive: new Set() });
+  assert.equal(note('Brandon McManus', 'LAR'), null);
+  assert.match(note('Joshua Karty', 'LAR'), /hasn't kicked/);
+  assert.equal(note('Justin Tucker', 'KC'), null);          // kicked in the last 3 games
+  assert.match(note('New Guy', 'KC'), /hasn't kicked/);      // Tucker is available
+  const noRegular = makeKickerNote({ uploadedPlayers: up.filter(r => r.id !== '4'), playerRowsAll: rows.filter(r => r.player_display_name !== 'Justin Tucker'), throughWeek: 13, rosterNote: null, forceActive: new Set() });
+  assert.equal(noRegular('New Guy', 'KC'), null);            // the regular (Butker) is out: the new kicker gets it
+});
