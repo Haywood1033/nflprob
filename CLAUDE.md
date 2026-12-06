@@ -191,7 +191,8 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   is fine for this project. A hard refresh (Cmd+Shift+R) may be needed after a deploy.
 - **DFS page views:** after a file loads, the Lineup Builder shows the build controls on top and
   four views (Players, Lineups, Exposure, Projections) in `dfsShowView`; tapping a name in Players
-  opens the projection note, and a 0.0 player shows the reason under his name; a build switches to
+  opens the player panel (`dfsPanelHTML`: Projection, Role, Projected stat line, Heads up; built
+  from `breakdown` on each projected player), and a 0.0 player shows the reason under his name; a build switches to
   Lineups; lock / exclude changes keep the last build visible with a "Rebuild" note.
 - **Mobile scrolling:** on touch screens the document never scrolls: `html`/`body` are a fixed-height
   column (header, tab bar, then `#scroller`, which is the only thing that scrolls). Desktop keeps

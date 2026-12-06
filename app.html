@@ -1802,7 +1802,7 @@ async function dfsFetchProjections() {
       const byId = {}; data.players.forEach(p => { byId[p.id] = p; });
       dfsState.players = dfsState.players.map(p => {
         const proj = byId[p.id];
-        return proj ? { ...p, projPoints: proj.points, projModeled: proj.modeled, projLowSample: proj.lowSample, projUnmodeledTeammates: proj.unmodeledTeammates, projNote: proj.note, projForced: dfsState.locked.has(p.id) || dfsState.captainLock === p.id } : p;
+        return proj ? { ...p, projPoints: proj.points, projModeled: proj.modeled, projLowSample: proj.lowSample, projUnmodeledTeammates: proj.unmodeledTeammates, projNote: proj.note, projBreakdown: proj.breakdown, projForced: dfsState.locked.has(p.id) || dfsState.captainLock === p.id } : p;
       });
     }
   } catch (e) { /* non-fatal — see comment above */ }
@@ -1898,11 +1898,7 @@ function renderDfsPlayerTable() {
   // Tap a name: what's behind his projection (usage, expected targets / carries, warnings).
   document.querySelectorAll('[data-dfs-note]').forEach(el => el.addEventListener('click', () => {
     const p = dfsState.players.find(x => x.id === el.dataset.dfsNote); if (!p) return;
-    const header = `<div class="dd-name">${ppEsc(p.name)}</div><div class="dd-sub">${p.position} · ${p.teamAbbrev} · $${p.salary.toLocaleString()}</div>`;
-    const body = `<div class="detail-grid"><div><div class="detail-block-hdr">Projection</div>
-      <div class="detail-sig-row"><span>Proj. Points</span><span style="color:var(--teal);font-family:var(--mono)">${p.projPoints != null ? p.projPoints.toFixed(1) : '—'}</span></div>
-      <div class="detail-sig-row"><span>DK Avg Pts/Game</span><span style="font-family:var(--mono)">${p.avgPointsPerGame}</span></div>
-      ${p.projNote ? `<div class="detail-sig-desc" style="margin-top:6px">${ppEsc(p.projNote)}</div>` : ''}</div></div>`;
+    const [header, body] = dfsPanelHTML({ name: p.name, pos: p.position, team: p.teamAbbrev, salary: p.salary, points: p.projPoints, avg: p.avgPointsPerGame, modeled: p.projModeled, breakdown: p.projBreakdown, note: p.projNote });
     openDrawer(header, body);
   }));
   // Keep the last build on screen (its own views) while the player list changes.
@@ -1929,6 +1925,25 @@ function dfsScrollToTabs() {
   const sc = document.getElementById('scroller');
   if (sc && sc.scrollHeight > sc.clientHeight) { const top = tabs.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12; if (sc.scrollTop > top) sc.scrollTop = top; }
   else { const top = tabs.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > top) window.scrollTo(0, top); }
+}
+
+// The DFS player panel: projection, then Role / Projected stat line / Heads up as labeled rows.
+// Falls back to the plain note for anyone without a breakdown (zeroed players, older responses).
+function dfsPanelHTML({ name, pos, team, salary, points, avg, modeled, breakdown, note }) {
+  const row = (k, v, color) => `<div class="detail-sig-row"><span>${ppEsc(k)}</span><span style="font-family:var(--mono)${color ? ';color:' + color : ''}">${ppEsc(v)}</span></div>`;
+  const section = (title, rows) => rows.length ? `<div class="detail-block-hdr" style="margin-top:14px">${title}</div>${rows.join('')}` : '';
+  const b = breakdown;
+  const head = `<div class="dd-name">${ppEsc(name)}</div><div class="dd-sub">${pos} · ${team} · $${salary.toLocaleString()}</div>`;
+  const top = [
+    row('Projected points', points != null ? Number(points).toFixed(1) : '—', 'var(--teal)'),
+    row('DK average', String(avg)),
+    ...(b?.beforeCalibration != null ? [row('Before adjustment', Number(b.beforeCalibration).toFixed(1))] : []),
+  ];
+  const flags = b?.flags?.length ? `<div class="detail-block-hdr" style="margin-top:14px">Heads up</div>${b.flags.map(f => `<div class="pp-warn" style="margin:6px 0">${ppEsc(f)}</div>`).join('')}` : '';
+  const body = b
+    ? `<div class="detail-grid"><div>${section('Projection', top)}${section('Role', (b.role || []).map(([k, v]) => row(k, v)))}${section('Projected stat line', (b.stats || []).map(([k, v]) => row(k, v)))}${flags}</div></div>`
+    : `<div class="detail-grid"><div>${section('Projection', top)}${note ? `<div class="detail-block-hdr" style="margin-top:14px">Why</div><div class="detail-sig-desc">${ppEsc(note.replace(/^⚠\s*/, ''))}</div>` : ''}</div></div>`;
+  return [head, body];
 }
 
 async function dfsBuildLineup() {
@@ -2077,13 +2092,7 @@ function renderDfsResults(data) {
   const byId = {}; players.forEach(p => byId[p.id] = p);
   document.querySelectorAll('[data-dfs-detail]').forEach(el => el.addEventListener('click', () => {
     const p = byId[el.dataset.dfsDetail]; if (!p) return;
-    const header = `<div class="dd-name">${p.name}</div><div class="dd-sub">${p.pos} · ${p.team} · $${p.salary.toLocaleString()}</div>`;
-    const body = `<div class="detail-grid"><div><div class="detail-block-hdr">Projection</div>
-      <div class="detail-sig-row"><span>Proj. Points (FLEX)</span><span style="color:var(--teal);font-family:var(--mono)">${p.points.toFixed(2)}</span></div>
-      <div class="detail-sig-row"><span>DK Avg Pts/Game (provided)</span><span style="font-family:var(--mono)">${p.avgPointsPerGame}</span></div>
-      <div class="detail-sig-row"><span>Source</span><span style="font-family:var(--mono);color:${p.modeled ? 'var(--teal)' : 'var(--t3)'}">${p.modeled ? 'nflprob model' : 'recency estimate'}</span></div>
-      ${p.rawPoints != null ? `<div class="detail-sig-row"><span>Before calibration</span><span style="font-family:var(--mono);color:var(--t3)">${p.rawPoints.toFixed(1)} pts</span></div>` : ''}
-      ${p.note ? `<div class="detail-sig-desc" style="margin-top:6px">${p.note}</div>` : ''}</div></div>`;
+    const [header, body] = dfsPanelHTML({ name: p.name, pos: p.pos, team: p.team, salary: p.salary, points: p.points, avg: p.avgPointsPerGame, modeled: p.modeled, breakdown: p.breakdown, note: p.note });
     openDrawer(header, body);
   }));
 }
@@ -2161,13 +2170,7 @@ function renderClassicResults(data) {
   const byId = {}; players.forEach(p => byId[p.id] = p);
   document.querySelectorAll('[data-dfs-detail]').forEach(el => el.addEventListener('click', () => {
     const p = byId[el.dataset.dfsDetail]; if (!p) return;
-    const header = `<div class="dd-name">${p.name}</div><div class="dd-sub">${p.pos} · ${p.team} · $${p.salary.toLocaleString()}</div>`;
-    const body = `<div class="detail-grid"><div><div class="detail-block-hdr">Projection</div>
-      <div class="detail-sig-row"><span>Proj. Points</span><span style="color:var(--teal);font-family:var(--mono)">${p.points.toFixed(2)}</span></div>
-      <div class="detail-sig-row"><span>DK Avg Pts/Game (provided)</span><span style="font-family:var(--mono)">${p.avgPointsPerGame}</span></div>
-      <div class="detail-sig-row"><span>Source</span><span style="font-family:var(--mono);color:${p.modeled ? 'var(--teal)' : 'var(--t3)'}">${p.modeled ? 'nflprob model' : 'recency estimate'}</span></div>
-      ${p.rawPoints != null ? `<div class="detail-sig-row"><span>Before calibration</span><span style="font-family:var(--mono);color:var(--t3)">${p.rawPoints.toFixed(1)} pts</span></div>` : ''}
-      ${p.note ? `<div class="detail-sig-desc" style="margin-top:6px">${p.note}</div>` : ''}</div></div>`;
+    const [header, body] = dfsPanelHTML({ name: p.name, pos: p.pos, team: p.team, salary: p.salary, points: p.points, avg: p.avgPointsPerGame, modeled: p.modeled, breakdown: p.breakdown, note: p.note });
     openDrawer(header, body);
   }));
 }
