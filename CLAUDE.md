@@ -88,6 +88,10 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   opposing bring-back) +0.38 / −1.66 / −3.34 / −1.74 (noise or worse); a Classic simulation like
   Showdown's −3.9 to −7.8 in four settings (worse). Not testable here: ownership projections and
   contest (field) simulation, the main thing those tools add: no ownership history.
+  Exposure cap in the simulation: when the candidates run short under the 35% cap it rises in
+  steps (average top exposure 68% across the replay). Holding a hard 35% cap was worse: best of 20
+  −1.44 (95% CI −2.05 to −0.82; 89 better / 123 worse; within 90% of best 34.1% → 30.3%); with a
+  $46,000 / $48,000 salary floor −1.40 / −1.58. So heavy exposure to the top projection is kept.
   Tested, not shipped: the spread is too narrow for K, QB and DST (24.5% / 21.6% / 20.5% of
   player-games beat projection + spread vs ~16% expected; RB/WR/TE are right). Widening them by
   position (K ×1.49, QB ×1.25, DST ×1.30, fitted on the other season) made the simulation worse:
@@ -167,6 +171,9 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   `app.html`, extract its `<script>` block and run `node --check` on it.
 - **Deploy:** Vercel deploys `main` automatically; there's no build step. Pushing straight to `main`
   is fine for this project. A hard refresh (Cmd+Shift+R) may be needed after a deploy.
+- **DFS page views:** after a file loads, the Lineup Builder shows the build controls on top and
+  four views (Players, Lineups, Exposure, Projections) in `dfsShowView`; a build switches to
+  Lineups; lock / exclude changes keep the last build visible with a "Rebuild" note.
 - **Mobile scrolling:** on touch screens the document never scrolls: `html`/`body` are a fixed-height
   column (header, tab bar, then `#scroller`, which is the only thing that scrolls). Desktop keeps
   the sticky header and document scrolling. Why: measured on the owner's phone (Chrome on iOS,

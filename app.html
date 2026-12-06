@@ -1734,7 +1734,7 @@ function dfsIngestShowdownRows(rows) {
   }));
   dfsState.slateType = 'showdown';
   dfsState.awayAbbr = m[1]; dfsState.homeAbbr = m[2]; dfsState.year = m[5]; dfsState.games = [];
-  dfsState.locked = new Set(); dfsState.captainLock = null; dfsState.excluded = new Set(); dfsState.lastResult = null;
+  dfsState.locked = new Set(); dfsState.captainLock = null; dfsState.excluded = new Set(); dfsState.lastResult = null; dfsState.view = "players"; dfsState.dirty = false;
   dfsFetchProjections(); // renders the table itself (loading state first, then with Proj Pts filled in)
 }
 
@@ -1768,7 +1768,7 @@ function dfsIngestClassicRows(rows) {
   dfsState.slateType = 'classic';
   dfsState.games = [...new Map(players.map(p => [p.awayAbbr + '@' + p.homeAbbr, { awayAbbr: p.awayAbbr, homeAbbr: p.homeAbbr }])).values()];
   dfsState.year = year; dfsState.awayAbbr = null; dfsState.homeAbbr = null;
-  dfsState.locked = new Set(); dfsState.captainLock = null; dfsState.excluded = new Set(); dfsState.lastResult = null;
+  dfsState.locked = new Set(); dfsState.captainLock = null; dfsState.excluded = new Set(); dfsState.lastResult = null; dfsState.view = "players"; dfsState.dirty = false;
   dfsFetchProjections();
 }
 
@@ -1811,7 +1811,7 @@ async function dfsFetchProjections() {
 }
 
 function dfsResetUpload() {
-  dfsState.players = []; dfsState.lastResult = null; dfsState.slateType = null; dfsState.games = [];
+  dfsState.players = []; dfsState.lastResult = null; dfsState.slateType = null; dfsState.games = []; dfsState.view = "players";
   loadDfsOptimizer();
 }
 
@@ -1855,45 +1855,70 @@ function renderDfsPlayerTable() {
       <span class="filter-count">${dfsState.players.length} players loaded</span>
       <span class="dfs-link-btn" id="dfsResetLink" style="margin-left:14px">upload a different file</span>
     </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <span style="font-size:11px;color:var(--t3)">Lineups to generate</span>
+      <div class="pos-pills">${[1,5,10,15,20].map(n => `<div class="pos-pill${dfsState.lineupCount===n?' on':''}" data-dfs-count="${n}">${n}</div>`).join('')}</div>
+      <div class="dfs-build-btn${overLocked ? ' disabled' : ''}" id="dfsBuildBtn">${icon('bolt')} Build ${dfsState.lineupCount>1?dfsState.lineupCount+' Lineups':'Optimal Lineup'}</div>
+      <div id="dfsBuildStatus" style="font-size:11px;color:${overLocked ? 'var(--red)' : 'var(--t3)'}">${overLocked ? `Too many locked players for a ${rosterSize}-man roster — unlock some first` : (dfsState.lastResult && dfsState.dirty ? 'Rebuild to apply your latest changes' : '')}</div>
+    </div>
+    <div class="pos-pills" id="dfsViewTabs" style="margin-bottom:12px"></div>
+    <div data-dfs-pane="players">
     <div style="font-size:10px;font-family:var(--mono);color:var(--t3);margin-bottom:4px">LOCK = must be in the lineup${isClassic ? '' : ' &nbsp;·&nbsp; CPT = force as Captain (implies LOCK)'} &nbsp;·&nbsp; OUT = exclude entirely</div>
     <div style="font-size:10px;font-family:var(--mono);color:var(--t3);margin-bottom:12px">Avg Pts = DK's season average (from the uploaded file) &nbsp;·&nbsp; Proj Pts = this app's own model for THIS matchup specifically &nbsp;·&nbsp; MODEL = real pass/rush/rec projection, EST = recency-average fallback (DST/K, or no usage data found) &nbsp;·&nbsp; <span style="color:var(--amber)">⚠ THIN SAMPLE</span> = barely any track record behind the number (e.g. a brand-new starter) — the model has almost nothing real to go on here, so treat it with extra caution</div>
     <div class="table-scroll"><table class="td-table"><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th class="num-col">Salary</th><th class="num-col">Avg Pts</th><th class="num-col">Proj Pts</th><th>Status</th><th>Controls</th></tr></thead>
     <tbody>${rows}</tbody></table></div>
-    <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
-      <span style="font-size:11px;color:var(--t3)">Lineups to generate</span>
-      <div class="pos-pills">${[1,5,10,15,20].map(n => `<div class="pos-pill${dfsState.lineupCount===n?' on':''}" data-dfs-count="${n}">${n}</div>`).join('')}</div>
     </div>
-    <div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <div class="dfs-build-btn${overLocked ? ' disabled' : ''}" id="dfsBuildBtn">${icon('bolt')} Build ${dfsState.lineupCount>1?dfsState.lineupCount+' Lineups':'Optimal Lineup'}</div>
-      <div id="dfsBuildStatus" style="font-size:11px;color:${overLocked ? 'var(--red)' : 'var(--t3)'}">${overLocked ? `Too many locked players for a ${rosterSize}-man roster — unlock some first` : ''}</div>
-    </div>
-    <div id="dfsResults" style="margin-top:20px"></div>`;
+    <div id="dfsResults"></div>`;
   document.getElementById('dfsResetLink').addEventListener('click', dfsResetUpload);
   document.querySelectorAll('[data-dfs-count]').forEach(el => el.addEventListener('click', () => {
-    dfsState.lineupCount = Number(el.dataset.dfsCount);
+    dfsState.lineupCount = Number(el.dataset.dfsCount); dfsState.dirty = true;
     renderDfsPlayerTable();
   }));
   document.querySelectorAll('[data-dfs-lock]').forEach(el => el.addEventListener('click', () => {
-    const id = el.dataset.dfsLock;
+    const id = el.dataset.dfsLock; dfsState.dirty = true;
     if (dfsState.locked.has(id)) dfsState.locked.delete(id); else dfsState.locked.add(id);
     // Locking (or unlocking) a player shown at 0 re-projects: a lock overrides a stale injury status.
     const pl = dfsState.players.find(x => x.id === id);
     if (pl && (!(pl.projPoints > 0) || pl.projForced)) dfsFetchProjections(); else renderDfsPlayerTable();
   }));
   document.querySelectorAll('[data-dfs-cpt]').forEach(el => el.addEventListener('click', () => {
-    const id = el.dataset.dfsCpt;
+    const id = el.dataset.dfsCpt; dfsState.dirty = true;
     dfsState.captainLock = dfsState.captainLock === id ? null : id;
     if (dfsState.excluded.has(id)) dfsState.excluded.delete(id);
     const pl = dfsState.players.find(x => x.id === id);
     if (pl && (!(pl.projPoints > 0) || pl.projForced)) dfsFetchProjections(); else renderDfsPlayerTable();
   }));
   document.querySelectorAll('[data-dfs-exclude]').forEach(el => el.addEventListener('click', () => {
-    const id = el.dataset.dfsExclude;
+    const id = el.dataset.dfsExclude; dfsState.dirty = true;
     if (dfsState.excluded.has(id)) dfsState.excluded.delete(id);
     else { dfsState.excluded.add(id); dfsState.locked.delete(id); if (dfsState.captainLock === id) dfsState.captainLock = null; }
     renderDfsPlayerTable();
   }));
   if (!overLocked) document.getElementById('dfsBuildBtn').addEventListener('click', dfsBuildLineup);
+  // Keep the last build on screen (its own views) while the player list changes.
+  if (dfsState.lastResult) { if (dfsState.slateType === 'classic') renderClassicResults(dfsState.lastResult); else renderDfsResults(dfsState.lastResult); }
+  dfsShowView(dfsState.view || 'players');
+}
+
+// The DFS page in views: Players (pool + controls), Lineups, Exposure, Projections.
+function dfsShowView(view) {
+  const r = dfsState.lastResult, n = r?.lineups?.length || 0;
+  const views = [['players', 'Players'], ...(r ? [['lineups', n > 1 ? `Lineups (${n})` : 'Lineup']] : []), ...(n > 1 ? [['exposure', 'Exposure']] : []), ...(r ? [['projections', 'Projections']] : [])];
+  if (!views.some(([v]) => v === view)) view = 'players';
+  dfsState.view = view;
+  const tabs = document.getElementById('dfsViewTabs');
+  if (tabs) {
+    tabs.style.display = views.length > 1 ? '' : 'none';
+    tabs.innerHTML = views.map(([v, label]) => `<div class="pos-pill${v === view ? ' on' : ''}" data-dfs-view="${v}">${label}</div>`).join('');
+    tabs.querySelectorAll('[data-dfs-view]').forEach(el => el.addEventListener('click', () => { dfsShowView(el.dataset.dfsView); dfsScrollToTabs(); }));
+  }
+  document.querySelectorAll('[data-dfs-pane]').forEach(el => { el.style.display = el.dataset.dfsPane === view ? '' : 'none'; });
+}
+function dfsScrollToTabs() {
+  const tabs = document.getElementById('dfsViewTabs'); if (!tabs) return;
+  const sc = document.getElementById('scroller');
+  if (sc && sc.scrollHeight > sc.clientHeight) { const top = tabs.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12; if (sc.scrollTop > top) sc.scrollTop = top; }
+  else { const top = tabs.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > top) window.scrollTo(0, top); }
 }
 
 async function dfsBuildLineup() {
@@ -1912,8 +1937,9 @@ async function dfsBuildLineup() {
     const data = await res.json();
     if (data.error) { statusEl.style.color = 'var(--red)'; statusEl.textContent = data.error; return; }
     statusEl.textContent = '';
-    dfsState.lastResult = data;
+    dfsState.lastResult = data; dfsState.dirty = false;
     if (isClassic) renderClassicResults(data); else renderDfsResults(data);
+    dfsShowView('lineups'); dfsScrollToTabs();
   } catch (e) {
     statusEl.style.color = 'var(--red)'; statusEl.textContent = 'Request failed: ' + e.message;
   }
@@ -2019,7 +2045,7 @@ function renderDfsResults(data) {
         <td class="td-touch num-col">${flex ? `${flex}/${lineups.length} <span style="color:var(--t3)">(${(flex/lineups.length*100).toFixed(0)}%)</span>` : '—'}</td>
         <td class="td-prob num-col" style="color:var(--teal);font-weight:600">${usedPct}%</td></tr>`;
     }).join('');
-    return `<div style="margin:18px 0 8px;font-size:11px;font-family:var(--mono);color:var(--t3)">EXPOSURE SUMMARY — ${lineups.length} lineups generated</div>
+    return `<div style="margin:0 0 8px;font-size:11px;font-family:var(--mono);color:var(--t3)">EXPOSURE SUMMARY — ${lineups.length} lineups generated</div>
       <div class="table-scroll"><table class="td-table"><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th class="num-col">CPT</th><th class="num-col">FLEX</th><th class="num-col">Total Used</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
   })() : '';
@@ -2032,10 +2058,11 @@ function renderDfsResults(data) {
     <td class="td-touch num-col">${(p.points / (p.salary / 1000)).toFixed(2)}</td>
     <td>${p.modeled ? '<span style="color:var(--teal);font-size:9px;font-family:var(--mono)">MODEL</span>' : '<span style="color:var(--t3);font-size:9px;font-family:var(--mono)">EST</span>'}${p.lowSample ? ' <span style="color:var(--amber);font-size:9px;font-family:var(--mono)" title="Barely any track record behind this projection">⚠ THIN</span>' : ''}</td></tr>`).join('');
 
-  document.getElementById('dfsResults').innerHTML = lineupHTML + exposureHTML +
-    `<div style="margin:18px 0 8px;font-size:11px;font-family:var(--mono);color:var(--t3)">ALL PLAYER PROJECTIONS (sorted by projected points, FLEX pricing)</div>
+  document.getElementById('dfsResults').innerHTML = `<div data-dfs-pane="lineups">${lineupHTML}</div><div data-dfs-pane="exposure">${exposureHTML}</div><div data-dfs-pane="projections">` +
+    `<div style="margin:0 0 8px;font-size:11px;font-family:var(--mono);color:var(--t3)">ALL PLAYER PROJECTIONS (sorted by projected points, FLEX pricing)</div>
     <div class="table-scroll"><table class="td-table"><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th class="num-col">Proj Pts</th><th class="num-col">Salary</th><th class="num-col">Pts/$1k</th><th>Source</th></tr></thead>
-    <tbody>${tableRows}</tbody></table></div>`;
+    <tbody>${tableRows}</tbody></table></div></div>`;
+  dfsShowView(dfsState.view || 'lineups');
 
   const byId = {}; players.forEach(p => byId[p.id] = p);
   document.querySelectorAll('[data-dfs-detail]').forEach(el => el.addEventListener('click', () => {
@@ -2102,7 +2129,7 @@ function renderClassicResults(data) {
         <td class="td-pos">${p.pos}</td><td class="td-name">${p.name}</td><td class="td-team">${p.team}</td>
         <td class="td-prob num-col" style="color:var(--teal);font-weight:600">${used}/${lineups.length} <span style="color:var(--t3)">(${(used/lineups.length*100).toFixed(0)}%)</span></td></tr>`;
     }).join('');
-    return `<div style="margin:18px 0 8px;font-size:11px;font-family:var(--mono);color:var(--t3)">EXPOSURE SUMMARY — ${lineups.length} lineups generated</div>
+    return `<div style="margin:0 0 8px;font-size:11px;font-family:var(--mono);color:var(--t3)">EXPOSURE SUMMARY — ${lineups.length} lineups generated</div>
       <div class="table-scroll"><table class="td-table"><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th class="num-col">Used</th></tr></thead>
       <tbody>${rows}</tbody></table></div>`;
   })() : '';
@@ -2115,10 +2142,11 @@ function renderClassicResults(data) {
     <td class="td-touch num-col">${(p.points / (p.salary / 1000)).toFixed(2)}</td>
     <td>${p.modeled ? '<span style="color:var(--teal);font-size:9px;font-family:var(--mono)">MODEL</span>' : '<span style="color:var(--t3);font-size:9px;font-family:var(--mono)">EST</span>'}${p.lowSample ? ' <span style="color:var(--amber);font-size:9px;font-family:var(--mono)" title="Barely any track record behind this projection">⚠ THIN</span>' : ''}</td></tr>`).join('');
 
-  document.getElementById('dfsResults').innerHTML = lineupHTML + exposureHTML +
-    `<div style="margin:18px 0 8px;font-size:11px;font-family:var(--mono);color:var(--t3)">ALL PLAYER PROJECTIONS (sorted by projected points)</div>
+  document.getElementById('dfsResults').innerHTML = `<div data-dfs-pane="lineups">${lineupHTML}</div><div data-dfs-pane="exposure">${exposureHTML}</div><div data-dfs-pane="projections">` +
+    `<div style="margin:0 0 8px;font-size:11px;font-family:var(--mono);color:var(--t3)">ALL PLAYER PROJECTIONS (sorted by projected points)</div>
     <div class="table-scroll"><table class="td-table"><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th class="num-col">Proj Pts</th><th class="num-col">Salary</th><th class="num-col">Pts/$1k</th><th>Source</th></tr></thead>
-    <tbody>${tableRows}</tbody></table></div>`;
+    <tbody>${tableRows}</tbody></table></div></div>`;
+  dfsShowView(dfsState.view || 'lineups');
 
   const byId = {}; players.forEach(p => byId[p.id] = p);
   document.querySelectorAll('[data-dfs-detail]').forEach(el => el.addEventListener('click', () => {
