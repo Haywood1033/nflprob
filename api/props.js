@@ -237,6 +237,7 @@ module.exports = async function handler(req, res) {
           team: t.name,
           opponent: teamsInGame.find(x => x.abbr !== t.abbr).name,
           gameId: g.gameId,
+          kickoff: g.date || null, // plays from a game that has kicked off leave the headline lists (app.html gameStarted)
           prob: +prob.toFixed(1),
           touches: usage.touches,
           rzTouchShare: rzShare?.rzTouchShare ?? null,

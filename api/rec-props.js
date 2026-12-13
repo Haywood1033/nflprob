@@ -154,6 +154,7 @@ async function handler(req, res) {
           team: t.name,
           opponent: teamsInGame.find(x => x.abbr !== t.abbr).name,
           gameId: g.gameId,
+          kickoff: g.date || null, // plays from a game that has kicked off leave the headline lists (app.html gameStarted)
           projected: proj.projected,
           floor: proj.floor,
           ceiling: proj.ceiling,

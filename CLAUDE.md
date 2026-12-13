@@ -177,6 +177,13 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   for them. Not yet checked on past games. The rushing tab doesn't do this yet.
   `/api/props?view=player&name=Mike%20Evans` shows what the app knows about one player (ESPN roster
   entry, stats name, games, whether he counts as returning) when someone is missing.
+- Started games and game-day scratches (2026 wk 14: Jahmyr Gibbs, Questionable all week, ruled
+  out on game day, stayed "Best Play This Week" after TEN@DET went final). Each prop carries its
+  game's `kickoff`; `gameStarted` in app.html drops plays from games that have kicked off from Best
+  Play, Three-Signal Plays, Best Plays, the Parlay Builder and This Week's lists, and tags them
+  KICKED OFF on their own tab. The headline Best Play skips players with an injury designation
+  when a healthy play exists. Game-day inactives aren't read anywhere yet: ESPN's roster keeps a
+  Questionable scratch at Questionable, so before kickoff he can still show (with the warning).
 - Players ruled out on ESPN are silently left off the props boards; a "ruled out" line was
   offered, not yet decided.
 - Parked idea: a parlay analyzer (screenshot or typed slip graded against the model). The owner
