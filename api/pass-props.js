@@ -4,7 +4,7 @@ const { fetchTeamWeekStats, computeTeamEfficiency } = require('../lib/nflverse.j
 const { fetchPlayerWeekStats, toNflverseAbbr } = require('../lib/player-stats.js');
 const { fetchGameWeather } = require('../lib/weather.js');
 const { buildGameModel } = require('../lib/team-scoring.js');
-const { computePassUsage, computePassDefenseAllowed, projectPassYards, getPassSignals } = require('../lib/pass-scoring.js');
+const { computePassUsage, computePassDefenseAllowed, projectPassYards, getPassSignals, withoutMopUp, withTeamPassVolume } = require('../lib/pass-scoring.js');
 const { recencyWindow, recentGames } = require('../lib/recency-window.js');
 const { fetchTeamRoster, isHealthy, getRosterEntry } = require('../lib/roster.js');
 const { poolFromRoster } = require('../lib/roster-pool.js');
@@ -120,11 +120,12 @@ module.exports = async function handler(req, res) {
       let usage = computePassUsage(playerRows, starter.name, starter.histTeam, throughWeek, recencyWindow(throughWeek)), staleSample = false;
       if (!usage) { usage = computePassUsage(playerRows, starter.name, starter.histTeam, throughWeek, 18); staleSample = !!usage; }
       if (!usage) continue;
+      usage = withTeamPassVolume(usage, teamRows, toNflverseAbbr(t.abbr), throughWeek); // a short-sample starter: half the team's missing passes
       const defAllowed = computePassDefenseAllowed(teamRows, t.oppAbbr, throughWeek, recencyWindow(throughWeek), toNflverseAbbr);
       const rawProj = projectPassYards(usage, defAllowed, t.implied, { weather: gameWeather });
       if (!rawProj) continue;
       const sig = getPassSignals(usage, defAllowed, rawProj); // signal thresholds were set on the raw projection
-      const proj = applyYardsCalibration(rawProj, seasonAverage(playerRows, starter.name, starter.histTeam, throughWeek, 'passing_yards'), 'pass', cal);
+      const proj = applyYardsCalibration(rawProj, seasonAverage(withoutMopUp(playerRows, starter.name, starter.histTeam), starter.name, starter.histTeam, throughWeek, 'passing_yards'), 'pass', cal);
       const rosterEntry = getRosterEntry(roster, starter.name);
 
       players.push({

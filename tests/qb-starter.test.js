@@ -129,3 +129,18 @@ test('DFS: kicker spread comes from his kicking, not zeros', () => {
     { home: 'HOU', away: 'PIT', projectors, benchedQbNote: () => null, staleRoleNote: () => null, unmodeledTeammates: () => [], playerRowsFor: () => rows, throughWeek: 6 });
   assert.ok(p.sd > 3, `kicker spread ${p.sd}`);
 });
+
+test('passing: mop-up games drop out, and a short-sample starter gets half the team\'s missing passes', () => {
+  const { computePassUsage, withTeamPassVolume } = require('../lib/pass-scoring.js');
+  const qb = (week, attempts, yards) => ({ player_display_name: 'New Starter', team: 'PIT', position: 'QB', season_type: 'REG', week: String(week), attempts: String(attempts), passing_yards: String(yards), completions: '0' });
+  const rows = [qb(2, 1, 0), qb(5, 0, 0), qb(10, 3, 2), qb(12, 15, 142), qb(13, 29, 286)];
+  const u = computePassUsage(rows, 'New Starter', 'PIT', 13, 5);
+  assert.equal(u.games, 2);                       // weeks 12 and 13 only
+  assert.equal(u.attempts, 44);
+  const teamRows = [];
+  for (let w = 1; w <= 13; w++) teamRows.push({ team: 'PIT', season_type: 'REG', week: String(w), attempts: '36', passing_yards: '250' });
+  const v = withTeamPassVolume(u, teamRows, 'PIT', 13);
+  assert.ok(v.weightedAttempts > u.weightedAttempts);
+  const healthy = withTeamPassVolume({ ...u, attempts: 70, weightedAttempts: 70, games: 2, weightedGames: 2 }, teamRows, 'PIT', 13);
+  assert.equal(healthy.volumeAdded, undefined);   // 35 a game: no change
+});

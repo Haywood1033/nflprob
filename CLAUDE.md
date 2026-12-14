@@ -154,6 +154,15 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   are still a plain recent average (Stroud 3.3 a game over his last 4); worth testing a pull-back.
   Applies only to this week's starter (not benched) with passing history for the team: the first
   version also gave backups with no passes half the team's volume (Will Howard / Drew Allar).
+- QB mop-up games and short samples (passing tab and DFS; `realQbGames` / `withTeamPassVolume` in
+  lib/pass-scoring.js): a QB's games under 10 passes drop out once he has a real game (Mason
+  Rudolph 2026 wk 14, week 3 of starting after Rodgers' release: 1 / 0 / 3-pass weeks behind
+  Rodgers made two starts read ~18 passes, 116 yards; also out of the season average the
+  calibration leans on), and a starter whose passes a game run under 70% of the team's season
+  average gets half the missing passes at the league's yards per pass (the passing tab; DFS has
+  its own version, above). 784 named-QB starts 2025-26, raw passing yards missed 67.25 → 62.77
+  (2025 67.11 → 63.33, 2026 67.45 → 61.96; projected 221.8 → 229.4 vs 226.4 actual); QBs who had
+  mop-up games 88.9 → 61.2; DFS points 6.488 → 6.473. Rudolph tonight 116 → 184.
 - Kicker spread (`dkKickerActual`): the per-player spread used dkActualPoints, which has no
   kicking, so every kicker read ~1 point of spread and the simulation treated kickers as near-sure
   (Fairbairn 2026 wk 13 in 13-16 of 20 lineups). Now from his FG/XP points (~4). The replay
