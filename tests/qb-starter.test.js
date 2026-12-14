@@ -144,3 +144,22 @@ test('passing: mop-up games drop out, and a short-sample starter gets half the t
   const healthy = withTeamPassVolume({ ...u, attempts: 70, weightedAttempts: 70, games: 2, weightedGames: 2 }, teamRows, 'PIT', 13);
   assert.equal(healthy.volumeAdded, undefined);   // 35 a game: no change
 });
+
+test('QB status: a released QB1 drops out, so his replacement reads as the starter', () => {
+  const { qbStatus } = require('../lib/qb-status.js');
+  const { indexRoster, departedFrom } = require('../lib/nflverse-roster.js');
+  const rows = [];
+  for (let w = 1; w <= 11; w++) rows.push({ player_display_name: 'Aaron Rodgers', team: 'PIT', position: 'QB', season_type: 'REG', week: String(w), attempts: '35' });
+  rows.push({ player_display_name: 'Mason Rudolph', team: 'PIT', position: 'QB', season_type: 'REG', week: '12', attempts: '15' });
+  rows.push({ player_display_name: 'Mason Rudolph', team: 'PIT', position: 'QB', season_type: 'REG', week: '13', attempts: '29' });
+  assert.equal(qbStatus('Mason Rudolph', rows, 'PIT'), 'backup');           // no roster: old behavior
+  const roster = [];
+  for (let i = 0; i < 45; i++) roster.push({ team: 'PIT', full_name: 'Filler ' + i, status: 'ACT', week: '14' });
+  roster.push({ team: 'PIT', full_name: 'Aaron Rodgers', status: 'CUT', week: '12' }, { team: 'PIT', full_name: 'Mason Rudolph', status: 'ACT', week: '14' });
+  const idx = indexRoster(roster);
+  const departed = (n, t) => departedFrom(idx, n, t);
+  assert.equal(qbStatus('Mason Rudolph', rows, 'PIT', departed), 'starter');
+  // An injured QB1 still on the roster keeps the fill-in a backup.
+  roster.find(r => r.full_name === 'Aaron Rodgers').status = 'RES';
+  assert.equal(qbStatus('Mason Rudolph', rows, 'PIT', (n, t) => departedFrom(indexRoster(roster), n, t)), 'backup');
+});

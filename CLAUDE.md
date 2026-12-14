@@ -163,6 +163,14 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   its own version, above). 784 named-QB starts 2025-26, raw passing yards missed 67.25 → 62.77
   (2025 67.11 → 63.33, 2026 67.45 → 61.96; projected 221.8 → 229.4 vs 226.4 actual); QBs who had
   mop-up games 88.9 → 61.2; DFS points 6.488 → 6.473. Rudolph tonight 116 → 184.
+- QB1 vs backup label (`qbStatus`, lib/qb-status.js): the team's starts leader is QB1, but a QB
+  who has left the team (released, or now on another team, per nflverse's roster file:
+  `departedFrom` in lib/nflverse-roster.js) drops out of the count. Mason Rudolph (PIT, after
+  Aaron Rodgers' release) read as a backup with 2 starts to Rodgers' 10, which also cut PIT's team
+  model points 15%. Live (team model, DFS game context) only; the backtest has no past rosters.
+  League-wide through wk 13 this changed PIT, LV (Cousins → MIN), ARI (Brissett → BAL) and IND
+  (Jones → ATL; Richardson 'unknown' until his 2nd start). A benched QB still on the roster still
+  counts, so a permanent benching keeps the old limitation.
 - Kicker spread (`dkKickerActual`): the per-player spread used dkActualPoints, which has no
   kicking, so every kicker read ~1 point of spread and the simulation treated kickers as near-sure
   (Fairbairn 2026 wk 13 in 13-16 of 20 lineups). Now from his FG/XP points (~4). The replay

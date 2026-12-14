@@ -15,6 +15,7 @@ const { teamTrend } = require('../lib/team-trend.js');
 const { getMarketContext, marketEdge, withEspnLine } = require('../lib/vegas-lines.js');
 const { fetchPlayerWeekStats } = require('../lib/player-stats.js');
 const { qbStatus } = require('../lib/qb-status.js');
+const { fetchNflverseRoster, departedFrom } = require('../lib/nflverse-roster.js');
 const { resolveStarter } = require('../lib/qb-starter.js');
 const { fetchPbp, computeRedZoneStats, teamRedZoneTdRate } = require('../lib/red-zone.js');
 
@@ -52,11 +53,14 @@ module.exports = async function handler(req, res) {
   // fetchGames() hits nflverse's schedules/games.csv once and is reused for both the Slate
   // trend charts (scheduleRows/teamTrend) and real market context (marketGames/getMarketContext)
   // below — same file, no need to fetch it twice.
-  const [marketGames, playerSeasonRows, pbpRows] = await Promise.all([
+  const [marketGames, playerSeasonRows, pbpRows, leagueRoster] = await Promise.all([
     fetchGames().catch(() => null),
     fetchPlayerWeekStats(year),
     fetchPbp(year),
+    fetchNflverseRoster(year).catch(() => null),
   ]);
+  // A QB released or moved on drops out of the "who's QB1" start count (lib/qb-status.js).
+  const departed = leagueRoster ? (name, team) => departedFrom(leagueRoster, name, team) : null;
   // Each game's own kickoff-hour forecast; roof from nflverse, neutral sites from ESPN.
   const weather = await fetchGameWeather(schedule.map(g => ({
     key: g.gameId, homeTeam: g.homeTeam, date: g.date, indoor: g.indoor, neutralSite: g.neutralSite,
@@ -88,8 +92,8 @@ module.exports = async function handler(req, res) {
     // ESPN's current line first (it moves through the week), nflverse's as the fallback.
     const market = withEspnLine(getMarketContext(marketGames, year, week, g.awayAbbr, g.homeAbbr), g.espnOdds, g.homeAbbr, g.awayAbbr);
     const homeQb = starters.get(`${g.id || g.gameId}|home`) || { name: market.homeQbName }, awayQb = starters.get(`${g.id || g.gameId}|away`) || { name: market.awayQbName };
-    const homeQbStatus = playerSeasonRows ? qbStatus(homeQb.name, playerSeasonRows, toNflverseAbbr(g.homeAbbr)) : 'unknown';
-    const awayQbStatus = playerSeasonRows ? qbStatus(awayQb.name, playerSeasonRows, toNflverseAbbr(g.awayAbbr)) : 'unknown';
+    const homeQbStatus = playerSeasonRows ? qbStatus(homeQb.name, playerSeasonRows, toNflverseAbbr(g.homeAbbr), departed) : 'unknown';
+    const awayQbStatus = playerSeasonRows ? qbStatus(awayQb.name, playerSeasonRows, toNflverseAbbr(g.awayAbbr), departed) : 'unknown';
 
     const model = applyGameCalibration(buildGameModel(homeEff, awayEff, {
       weather: gameWeather, neutralSite: g.neutralSite,
