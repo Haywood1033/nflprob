@@ -1438,17 +1438,19 @@ async function loadParlayBuilder() {
       cachedJSON('/api/rec-props?week=' + week), cachedJSON('/api/pass-props?week=' + week),
       cachedJSON('/api/team-model?week=' + week),
     ]);
-    parlayRaw = tdRes.players || [];
+    parlayRaw = (tdRes.players || []).filter(p => !gameStarted(p)); // a game that has kicked off can't be bet
     parlayAllProps = { td: tdRes.players||[], rush: rushRes.players||[], rec: recRes.players||[], pass: passRes.players||[] };
     parlayGames = sortGamesChrono(teamRes.games || []);
     renderParlayBuilder();
   } catch (e) { document.getElementById('content').innerHTML = errorHTML(e); }
 }
 
-function buildParlayLegPool(players) {
+// allGames: every game's plays (the manual picker, where you choose the games), strong plays first;
+// otherwise only All-Star/Elite plays (the auto parlays).
+function buildParlayLegPool(players, { allGames = false } = {}) {
   const legs = players.map(p => ({ name:p.name, position:p.position, team:p.team, opponent:p.opponent, gameId:p.gameId,
     displayValue: 'Anytime TD', legProb: p.prob/100, normalizedValue: p.prob, signalCount:p.signalCount, badge:p.badge, signals:p.signals }));
-  const notable = legs.filter(p => p.badge && tierWeight(p.badge) >= 2); // same All-Star/Elite bar as Best Plays — a parlay leg should be a genuinely strong play, not just any play
+  const notable = allGames ? legs : legs.filter(p => p.badge && tierWeight(p.badge) >= 2); // same All-Star/Elite bar as Best Plays — a parlay leg should be a genuinely strong play, not just any play
   notable.sort((a,b) => { const tw=tierWeight(b.badge)-tierWeight(a.badge); if (tw!==0) return tw; const sc=b.signalCount-a.signalCount; if (sc!==0) return sc; return b.normalizedValue-a.normalizedValue; });
   return notable;
 }
@@ -1538,16 +1540,17 @@ function renderParlayBuilder() {
   if (!parlayRaw) return;
   setStatus(false);
   const legPool = buildParlayLegPool(parlayRaw);
+  const manualPool = buildParlayLegPool(parlayRaw, { allGames: true }); // you pick the games: every game is listed
   const subtabsHTML = renderParlaySubtabs();
 
   if (parlaySubtab === 'best3') { const {legs,combinedProb} = buildAutoParlay(legPool,3); document.getElementById('content').innerHTML = subtabsHTML + renderParlayCard('Best 3-Leg TD Parlay', legs, combinedProb); }
   else if (parlaySubtab === 'best4') { const {legs,combinedProb} = buildAutoParlay(legPool,4); document.getElementById('content').innerHTML = subtabsHTML + renderParlayCard('Best 4-Leg TD Parlay', legs, combinedProb); }
   else if (parlaySubtab === 'best5') { const {legs,combinedProb} = buildAutoParlay(legPool,5); document.getElementById('content').innerHTML = subtabsHTML + renderParlayCard('Best 5-Leg TD Parlay', legs, combinedProb); }
   else if (parlaySubtab === 'sgp') { document.getElementById('content').innerHTML = subtabsHTML + renderSameGameParlay(); }
-  else { document.getElementById('content').innerHTML = subtabsHTML + renderManualParlayBuilder(legPool); }
+  else { document.getElementById('content').innerHTML = subtabsHTML + renderManualParlayBuilder(manualPool); }
 
   attachParlaySubtabHandlers();
-  if (parlaySubtab === 'manual') attachManualParlayHandlers(legPool);
+  if (parlaySubtab === 'manual') attachManualParlayHandlers(manualPool);
   if (parlaySubtab === 'sgp') attachSgpHandlers();
 }
 
