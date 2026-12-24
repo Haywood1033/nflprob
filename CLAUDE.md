@@ -46,8 +46,10 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   1.013 (shipped); implied points, opponent, kicker accuracy, wind: nothing on the other season.
   Poisson matches the real FG spread. So the kicker numbers carry little edge; the page says so.
   Book lines: `pass_tds` (the live feed has "Total Passing Touchdowns (incl. overtime)") and
-  `fg_made` markets, priced by `priceCount` in lib/prop-ev.js. DFS kickers still use the team's
-  last-5 FG rate, which this test found worse than flat: worth switching after a DK-points check.
+  `fg_made` markets, priced by `priceCount` in lib/prop-ev.js. DFS kickers (`projectKicker`, `KICKER_SEASON`) now use
+  the team's season FG-by-distance and XP rates pulled toward the league by 32 games (was the
+  recent window): DK kicker points missed 4.272 -> 3.828 (2025), 3.935 -> 3.659 (2026), 864
+  team-games; XPs scaled by implied points added nothing. Lineups not replayed (player-level only).
 - The QB fix relies on ESPN's injury report; if ESPN lags, the app can name an injured starter.
 - DFS review after MIN@SF (2026 week 11, a 35-10 blowout; replayed leak-free on the real salary
   file): the 20 lineups were near-copies (McCaffrey 16-17/20, Purdy 15/20) because the 35% exposure
