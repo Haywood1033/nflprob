@@ -40,7 +40,7 @@ test('yardage: projection above the line favors the over; gap flags', () => {
 test('market names: the main markets only, not longest / combos / quarters', () => {
   assert.deepEqual(['Total Rushing Yards', 'Total Receiving Yards', 'Total Passing Yards', 'Anytime Touchdown Scorer', 'Total Receptions',
     'Longest Rush', 'Total Rushing + Receiving Yards', '1st Quarter Passing Yards', 'First Touchdown Scorer', 'Total Passing Touchdowns', 'Rushing Yards 100+'].map(marketOf),
-  ['rush_yds', 'rec_yds', 'pass_yds', 'anytime_td', 'receptions', null, null, null, null, null, null]);
+  ['rush_yds', 'rec_yds', 'pass_yds', 'anytime_td', 'receptions', null, null, null, null, 'pass_tds', null]);
 });
 
 test('parse items; the main line is the two-sided one closest to even', () => {
@@ -100,7 +100,7 @@ test('grading against the book: model vs line miss, +EV bets in units', () => {
 test('anytime TD under its other names and price shapes', () => {
   const names = ['Anytime Touchdown Scorer', 'Anytime TD Scorer', 'To Score a Touchdown', 'Player to Score a TD', 'Touchdown Scorer', 'Touchdowns', 'Total Touchdowns',
     'First Touchdown Scorer', 'Last Touchdown Scorer', '2+ Touchdowns', 'Total Passing Touchdowns', 'Rushing Touchdowns', 'Team Total Touchdowns'];
-  assert.deepEqual(names.map(marketOf), ['anytime_td', 'anytime_td', 'anytime_td', 'anytime_td', 'anytime_td', 'anytime_td', 'anytime_td', null, null, null, null, null, null]);
+  assert.deepEqual(names.map(marketOf), ['anytime_td', 'anytime_td', 'anytime_td', 'anytime_td', 'anytime_td', 'anytime_td', 'anytime_td', null, null, null, 'pass_tds', null, null]);
   const it = (type, extra) => ({ athlete: ath(5), type: { name: type }, ...extra });
   assert.equal(parsePropItem(it('Anytime Touchdown Scorer', { odds: { american: '+175' } })).price, 175);
   assert.equal(parsePropItem(it('Anytime Touchdown Scorer', { current: { yes: { american: '-120' } } })).price, -120);
@@ -117,7 +117,7 @@ test('live ESPN shape: line and opening line, no prices; anytime TD empty', () =
   const td = { athlete: ath(2531358), type: { id: '31', name: 'Anytime Touchdown Scorer' }, current: {}, open: {} };
   assert.equal(parsePropItem(td).skip, 'no price');
   assert.equal(marketOf('Total Receiving Yards (incl. overtime)'), 'rec_yds');
-  assert.equal(marketOf('Total Passing Touchdowns (incl. overtime)'), null);
+  assert.equal(marketOf('Total Passing Touchdowns (incl. overtime)'), 'pass_tds');
   assert.equal(marketOf('1st Half Touchdown Scorer'), null);
   // Several unpriced lines for one player → the middle one.
   const many = [40.5, 52.5, 64.5].map(v => parsePropItem({ ...live, type: { name: 'Total Rushing Yards' }, current: { target: { value: v } } }));

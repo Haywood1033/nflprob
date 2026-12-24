@@ -15,8 +15,9 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   punctuation-insensitive, then suffix-insensitive when unique: ESPN "James Cook III" =
   nflverse "James Cook").
 - Scoring models: `lib/td-scoring.js`, `lib/rush-scoring.js` (RB, and the starting QB at 3+
-  carries a game), `lib/rec-scoring.js` (WR/TE, and RBs at 2+ targets), `lib/pass-scoring.js`,
-  `lib/team-scoring.js`; `lib/calibration.js` (fitted calibrations, the 25/75 volume blend).
+  carries a game), `lib/rec-scoring.js` (WR/TE, and RBs at 2+ targets), `lib/pass-scoring.js`
+  (yards; passing TDs `projectPassTds` / `passTdOverChance`, shared with DFS),
+  `lib/kicker-scoring.js` (FGs made), `lib/team-scoring.js`; `lib/calibration.js` (fitted calibrations, the 25/75 volume blend).
 - DFS: `lib/dfs-projections.js`, `lib/dfs-optimizer.js`, `lib/classic-optimizer.js`.
 - Book lines: `lib/espn-props.js` reads ESPN's pre-game player prop lines (core API propBets,
   keyed by ESPN athlete id, matched through the rosters); `lib/prop-ev.js` prices them against the
@@ -34,6 +35,19 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   (e.g. a paid odds API with a key); not decided. The weekly snapshot stores each line so the
   Accuracy tab's "Against the book" section measures model miss vs book miss.
 
+- Passing TDs and kickers (Dec 2026). The Passing tab shows projected TDs and the chance of 2+
+  (drawer: 1+/2+/3+, season TDs a game, the book's TD line); the Kickers tab
+  (`/api/pass-props?view=kickers`, folded in for the 12-function cap) shows each team's kicker,
+  projected FGs made and 1+/2+/3+ chances. TD chances: a Poisson on the projection pulled 40%
+  toward the league's 1.5 a start (plain Poisson ran too extreme); 820 starts, fit on one season,
+  tested on the other, Brier over 1.5 0.2392 -> 0.2362 / 0.2453 -> 0.2409 (flat league rate 0.2475
+  / 0.2482). FGs: 864 team-games, a flat league average missed 1.019 a game, the team's last 5 games
+  1.08-1.12 (worse than flat), its season average pulled toward the league by 32 games 1.016 /
+  1.013 (shipped); implied points, opponent, kicker accuracy, wind: nothing on the other season.
+  Poisson matches the real FG spread. So the kicker numbers carry little edge; the page says so.
+  Book lines: `pass_tds` (the live feed has "Total Passing Touchdowns (incl. overtime)") and
+  `fg_made` markets, priced by `priceCount` in lib/prop-ev.js. DFS kickers still use the team's
+  last-5 FG rate, which this test found worse than flat: worth switching after a DK-points check.
 - The QB fix relies on ESPN's injury report; if ESPN lags, the app can name an injured starter.
 - DFS review after MIN@SF (2026 week 11, a 35-10 blowout; replayed leak-free on the real salary
   file): the 20 lineups were near-copies (McCaffrey 16-17/20, Purdy 15/20) because the 35% exposure

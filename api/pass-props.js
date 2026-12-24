@@ -4,7 +4,10 @@ const { fetchTeamWeekStats, computeTeamEfficiency } = require('../lib/nflverse.j
 const { fetchPlayerWeekStats, toNflverseAbbr } = require('../lib/player-stats.js');
 const { fetchGameWeather } = require('../lib/weather.js');
 const { buildGameModel } = require('../lib/team-scoring.js');
-const { computePassUsage, computePassDefenseAllowed, projectPassYards, getPassSignals, withoutMopUp, withTeamPassVolume } = require('../lib/pass-scoring.js');
+const { computePassUsage, computePassDefenseAllowed, projectPassYards, getPassSignals, withoutMopUp, withTeamPassVolume, realQbGames, projectPassTds, leagueTdRate, passTdOverChance } = require('../lib/pass-scoring.js');
+const { projectFgMade, fgOverChance, teamKicker } = require('../lib/kicker-scoring.js');
+const { priceCount } = require('../lib/prop-ev.js');
+const { normalizeName } = require('../lib/roster.js');
 const { recencyWindow, recentGames } = require('../lib/recency-window.js');
 const { fetchTeamRoster, isHealthy, getRosterEntry } = require('../lib/roster.js');
 const { poolFromRoster } = require('../lib/roster-pool.js');
@@ -16,6 +19,7 @@ const { playerDetail } = require('../lib/player-detail.js');
 const { loadCalibration, applyYardsCalibration, seasonAverage } = require('../lib/calibration.js');
 
 let cache = { data: null, timestamp: null, key: null };
+let kCache = { data: null, timestamp: null, key: null };
 const CACHE_TTL = 30 * 60 * 1000;
 
 // Recency-limited, same reasoning as poolFromRoster's fix: rank by who's actually throwing
@@ -50,6 +54,9 @@ module.exports = async function handler(req, res) {
   const year = seasonFromQuery(req.query);
   if (!week) return res.status(400).json({ error: 'week query param required, e.g. ?week=1' });
   const cacheKey = `${year}|${week}`;
+
+  // ?view=kickers: each team's kicker, projected field goals made (lib/kicker-scoring.js).
+  if (req.query.view === 'kickers') return kickers(req, res, { week, year, cacheKey });
 
   const age = cache.timestamp ? Date.now() - cache.timestamp : Infinity;
   if (cache.key === cacheKey && age < CACHE_TTL && cache.data) {
@@ -127,8 +134,16 @@ module.exports = async function handler(req, res) {
       const sig = getPassSignals(usage, defAllowed, rawProj); // signal thresholds were set on the raw projection
       const proj = applyYardsCalibration(rawProj, seasonAverage(withoutMopUp(playerRows, starter.name, starter.histTeam), starter.name, starter.histTeam, throughWeek, 'passing_yards'), 'pass', cal);
       const rosterEntry = getRosterEntry(roster, starter.name);
+      // Passing TDs (lib/pass-scoring.js projectPassTds; the same model DFS uses).
+      const tdSeason = realQbGames(playerRows.filter(r => r.player_display_name === starter.name && r.team === starter.histTeam && r.position === 'QB' && r.season_type === 'REG' && Number(r.week) <= throughWeek));
+      const projTds = projectPassTds({ seasonRows: tdSeason, attPerGame: usage.games ? usage.attempts / usage.games : null, lgTdRate: leagueTdRate(teamRows, throughWeek), implied: t.implied });
+      const tdPct = line => (projTds == null ? null : +(passTdOverChance(projTds, line) * 100).toFixed(1));
+      const seasonTds = tdSeason.length ? +(tdSeason.reduce((x, r) => x + (parseFloat(r.passing_tds) || 0), 0) / tdSeason.length).toFixed(2) : null;
 
       players.push({
+        projTds: projTds == null ? null : +projTds.toFixed(2),
+        tdOver: projTds == null ? null : { '0.5': tdPct(0.5), '1.5': tdPct(1.5), '2.5': tdPct(2.5) },
+        seasonTds,
         name: starter.name,
         team: t.name,
         opponent: teamsInGame.find(x => x.abbr !== t.abbr).name,
@@ -153,6 +168,7 @@ module.exports = async function handler(req, res) {
   players.sort((a, b) => b.projected - a.projected);
   // The book's pre-game line for each player (ESPN), priced against the model.
   const lineInfo = await attachPropLines(players, schedule, rosterCache, 'pass_yds');
+  await attachPropLines(players, schedule, rosterCache, 'pass_tds', { field: 'tdLine', price: (p, l) => priceCount(p.projTds, x => passTdOverChance(p.projTds, x), l) });
 
   const data = { week, year, players, lines: lineInfo, timestamp: Date.now(), elapsed: Date.now() - start };
   cache = { data, timestamp: Date.now(), key: cacheKey };
@@ -162,3 +178,39 @@ module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=30');
   return res.status(200).json(data);
 };
+
+// Kickers: one per team this week, projected field goals made and the chance of 1+, 2+, 3+.
+async function kickers(req, res, { week, year, cacheKey }) {
+  const age = kCache.timestamp ? Date.now() - kCache.timestamp : Infinity;
+  if (kCache.key === cacheKey && age < CACHE_TTL && kCache.data) return res.status(200).json({ ...kCache.data, cached: true });
+  const schedule = await fetchWeekSchedule(year, week);
+  if (!schedule?.length) {
+    if (kCache.key === cacheKey && kCache.data) return res.status(200).json({ ...kCache.data, cached: true, stale: true });
+    return res.status(200).json({ week, players: [], error: 'No schedule found' });
+  }
+  const [teamRows, playerRows] = await Promise.all([fetchTeamWeekStats(year), fetchPlayerWeekStats(year)]);
+  if (!teamRows?.length) return res.status(200).json({ week, players: [], error: 'Team stats unavailable' });
+  const throughWeek = Number(week) - 1;
+  const abbrs = [...new Set(schedule.flatMap(g => [g.homeAbbr, g.awayAbbr]))];
+  const rosterCache = Object.fromEntries(await Promise.all(abbrs.map(async a => [a, await fetchTeamRoster(a)])));
+  const players = [];
+  for (const g of schedule) {
+    for (const [abbr, name, oppName] of [[g.homeAbbr, g.homeTeam, g.awayTeam], [g.awayAbbr, g.awayTeam, g.homeTeam]]) {
+      const team = toNflverseAbbr(abbr);
+      const proj = projectFgMade(teamRows, team, throughWeek);
+      if (!proj) continue;
+      const k = teamKicker(playerRows || [], team, throughWeek, rosterCache[abbr], normalizeName);
+      players.push({
+        name: k ? k.name : `${name} kicker`, newKicker: !!(k && !k.history),
+        position: 'K', team: name, opponent: oppName, gameId: g.gameId, kickoff: g.date || null,
+        ...proj,
+      });
+    }
+  }
+  players.sort((a, b) => b.projected - a.projected);
+  const lines = await attachPropLines(players.filter(p => !/ kicker$/.test(p.name)), schedule, rosterCache, 'fg_made', { price: (p, l) => priceCount(p.projected, x => fgOverChance(p.projected, x) / 100, l) });
+  const data = { week, year, players, lines, timestamp: Date.now() };
+  kCache = { data, timestamp: Date.now(), key: cacheKey };
+  res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=30');
+  return res.status(200).json(data);
+}

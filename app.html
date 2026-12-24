@@ -399,7 +399,8 @@ html.rf .wrap,html.rf .hdr,html.rf .tabs{min-width:0.001px}
     <div class="tab" data-tab="td">Anytime TD</div>
     <div class="tab" data-tab="rush">Rushing Yds</div>
     <div class="tab" data-tab="rec">Receiving Yds</div>
-    <div class="tab" data-tab="pass">Passing Yds</div>
+    <div class="tab" data-tab="pass">Passing</div>
+    <div class="tab" data-tab="kick">Kickers</div>
     <div class="tab" data-tab="best">Best Plays</div>
     <div class="tab" data-tab="parlay">Parlay Builder</div>
     <div class="tab" data-tab="dfs">Lineup Builder</div>
@@ -532,6 +533,7 @@ const filterState = {
   rush: { matchup: 'all', signal: 'all' },
   rec:  { matchup: 'all', signal: 'all' },
   pass: { matchup: 'all', signal: 'all' },
+  kick: { matchup: 'all' },
 };
 const TAB_SIGNALS = {
   td:   ['High Usage', 'Favorable Matchup', 'Hot Streak', 'Shootout Game', 'Featured Role', 'Red Zone Role', 'Sample Confidence'],
@@ -704,11 +706,49 @@ function playerPanel(p, market) {
       <div class="pp-kv">${tiles.map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
       <div class="pp-note">${p.badge ? `${ppEsc(p.badge.label)} · ` : ''}Confidence ${ppEsc(p.ci?.label || '—')}${d?.oppRank ? ` · ${ppEsc(d.oppRank.team)} allow ${d.oppRank.perGame.toFixed(1)} per game in ${ppEsc(d.oppRank.label)}` : ''}</div></div>
     ${bookLineSection(p, market)}
+    ${market === 'pass' && p.projTds != null ? passTdSection(p) : ''}
     ${games.length ? `<div class="pp-section"><div class="pp-t">${market === 'td' ? 'Touches by game, touchdowns marked' : 'Yards by game vs this week’s projection'}</div>${ppGameLogChart(d, market, proj)}</div>` : '<div class="pp-note">No game log for this player yet.</div>'}
     ${d && games.some(g => g.share != null) ? `<div class="pp-section"><div class="pp-t">Share of team ${ppEsc(d.volLabel.toLowerCase())}</div>${ppShareChart(d)}</div>` : ''}
     <div class="pp-section"><div class="pp-t">Why the model sees it this way</div>${sigs || '<div class="pp-note">No signal data</div>'}</div>
     ${games.length ? `<div class="pp-section"><div class="pp-t">Game log</div><table class="pp-log"><thead><tr><th>Wk</th><th>Opp</th><th>${ppEsc(d.volLabel)}</th><th>Yds</th><th>TD</th>${games.some(g => g.share != null) ? '<th>Share</th>' : ''}</tr></thead>
       <tbody>${[...games].reverse().map(g => `<tr><td>${g.week}</td><td>${ppEsc(g.opp)}</td><td>${g.vol}</td><td>${g.yds}</td><td>${g.tds || ''}</td>${g.share != null ? `<td>${ppPct(g.share)}</td>` : games.some(x => x.share != null) ? '<td>—</td>' : ''}</tr>`).join('')}</tbody></table></div>` : ''}`;
+}
+
+// Passing TDs in the QB panel: projection, chances, and the book's TD line when there is one.
+function passTdSection(p) {
+  const o = p.tdOver || {}, l = p.tdLine;
+  const tiles = [['Projected TDs', p.projTds], ['1+ TD', o['0.5'] != null ? o['0.5'] + '%' : '—'], ['2+ TDs', o['1.5'] != null ? o['1.5'] + '%' : '—'], ['3+ TDs', o['2.5'] != null ? o['2.5'] + '%' : '—'], ['TDs a game (season)', p.seasonTds ?? '—']];
+  const line = l ? `<div class="pp-note">Book line ${l.line}${l.book ? ` (${ppEsc(l.book)})` : ''}: model gives the over ${l.modelOver}%${l.bookOver != null ? `, the book ${l.bookOver}%` : ''}${l.ev != null && l.ev > 0 ? ` · ${l.side === 'over' ? 'Over' : 'Under'} ${evText(l.ev)}` : ''}</div>` : '';
+  return `<div class="pp-section"><div class="pp-t">Passing touchdowns</div><div class="pp-kv">${tiles.map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>${line}</div>`;
+}
+
+// Kickers: projected field goals made per team.
+async function loadKickers() {
+  document.getElementById('content').innerHTML = loadingHTML('Loading kickers…');
+  try { const [d] = await Promise.all([cachedJSON('/api/pass-props?view=kickers&week=' + week), ensurePropsGameSlotMap()]); rawData.kick = d; renderKickers(d); }
+  catch (e) { document.getElementById('content').innerHTML = errorHTML(e); }
+}
+function renderKickers(d) {
+  setStatus(d.cached, d.stale);
+  const all = d.players || [];
+  if (!all.length) { document.getElementById('content').innerHTML = '<div class="empty"><h3>No kickers found</h3></div>'; return; }
+  const players = filterPlayers(all, filterState.kick.matchup, null, null);
+  const pct = v => (v != null ? v + '%' : '—');
+  const lineCells = p => {
+    const l = p.line; if (!l) return '<td class="td-touch">—</td><td class="td-touch">—</td>';
+    const side = l.ev != null && l.ev > 0 ? ` · ${l.side === 'over' ? 'Over' : 'Under'} ${evText(l.ev)}` : '';
+    return `<td class="td-touch">${l.line}</td><td class="td-touch" style="white-space:nowrap">${l.modelOver}%${side}</td>`;
+  };
+  const rows = players.map(p => `<tr><td class="td-name">${ppEsc(p.name)}${startedTag(p)}${p.newKicker ? ' <span style="font-size:10px;color:var(--t3)">NEW</span>' : ''}</td>
+    <td class="td-team">${p.team} vs ${p.opponent}</td><td class="td-prob">${p.projected.toFixed(1)}</td>
+    <td class="td-touch">${pct(p.over['0.5'])}</td><td class="td-touch">${pct(p.over['1.5'])}</td><td class="td-touch">${pct(p.over['2.5'])}</td>${lineCells(p)}
+    <td class="td-touch">${p.seasonPerGame ?? '—'}</td><td class="td-touch">${p.recentPerGame ?? '—'}</td><td class="td-touch">${p.fgPct != null ? p.fgPct + '%' : '—'}</td></tr>`).join('');
+  document.getElementById('content').innerHTML = `<div class="filter-bar">${renderMatchupSelect('kick', all)}<span class="filter-count">${players.length} of ${all.length} kickers</span></div>
+    <div class="table-scroll"><table class="td-table">
+    <thead><tr><th>Kicker</th><th>Matchup</th><th class="num-col">Proj FGs</th><th class="num-col">1+ FG</th><th class="num-col">2+ FGs</th><th class="num-col">3+ FGs</th><th class="num-col">Book Line</th><th class="num-col">Model Over</th><th class="num-col">FGs a game</th><th class="num-col">Last 5</th><th class="num-col">FG %</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="11" style="text-align:center;color:var(--t3);padding:20px">No kickers match this filter</td></tr>'}</tbody></table></div>
+    <div class="pp-note" style="margin-top:10px">Field goals made swing a lot from game to game, so projections stay close to the league average of ${all[0].leaguePerGame} a game. Past games showed no reliable edge from matchups or recent form.</div>`;
+  attachFilterHandlers('kick', renderKickers);
 }
 
 // Game drawer: each team's recent points for / against, from the team-model trend.
@@ -1247,12 +1287,12 @@ function renderPassProps(d) {
     const badgeHtml = badgeHTML(p.badge, 'badge-shootout');
     const key = rowKey(p); byKey[key] = p;
     return `<tr class="expand-row" data-expand-key="${key}"><td class="td-name"><span class="expand-arrow">${icon('chevron')}</span>${p.name}${startedTag(p)}</td>
-      <td class="td-team">${p.team} vs ${p.opponent}</td><td class="td-prob">${p.projected}</td>${yardLineCells(p)}<td class="td-touch">${p.floor}–${p.ceiling}</td>
+      <td class="td-team">${p.team} vs ${p.opponent}</td><td class="td-prob">${p.projected}</td>${yardLineCells(p)}<td class="td-prob">${p.projTds ?? '—'}</td><td class="td-touch">${p.tdOver ? p.tdOver['1.5'] + '%' : '—'}</td><td class="td-touch">${p.floor}–${p.ceiling}</td>
       <td class="td-touch">${p.attempts}</td><td>${signalChipsHTML(p.signals)}</td><td>${badgeHtml}</td></tr>`;
   }).join('');
   document.getElementById('content').innerHTML = filterBarHTML + `<div class="table-scroll"><table class="td-table">
-    <thead><tr><th>QB</th><th>Matchup</th><th class="num-col">Proj Yds</th><th class="num-col">Book Line</th><th class="num-col">Model vs Line</th><th class="num-col">Floor–Ceiling</th><th class="num-col">Attempts (L5)</th><th>Signals</th><th>Badge</th></tr></thead>
-    <tbody>${rows||'<tr><td colspan="9" style="text-align:center;color:var(--t3);padding:20px">No players match this filter</td></tr>'}</tbody></table></div>`;
+    <thead><tr><th>QB</th><th>Matchup</th><th class="num-col">Proj Yds</th><th class="num-col">Book Line</th><th class="num-col">Model vs Line</th><th class="num-col">Proj TDs</th><th class="num-col">2+ TDs</th><th class="num-col">Floor–Ceiling</th><th class="num-col">Attempts (L5)</th><th>Signals</th><th>Badge</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="11" style="text-align:center;color:var(--t3);padding:20px">No players match this filter</td></tr>'}</tbody></table></div>`;
   document.querySelectorAll('.expand-row').forEach(row => row.addEventListener('click', () => { const p = byKey[row.dataset.expandKey]; openDrawer(playerDrawerHeader(p), passDrawerBody(p)); }));
   attachSignalFilterHandlers('pass', label => { filterState.pass.signal = label; renderPassProps(d); });
   attachFilterHandlers('pass', renderPassProps);
@@ -2444,6 +2484,7 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
   else if (currentTab==='rush') loadRushProps();
   else if (currentTab==='rec') loadRecProps();
   else if (currentTab==='pass') loadPassProps();
+  else if (currentTab==='kick') loadKickers();
   else if (currentTab==='best') loadBestPlays();
   else if (currentTab==='parlay') loadParlayBuilder();
   else if (currentTab==='dfs') loadDfsOptimizer();
