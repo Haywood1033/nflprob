@@ -113,7 +113,19 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   actual results): current-style simulation best rank 11.5% / 17.2% / 20.8%; with a predicted-
   duplication penalty 5.8% / 4.2% / 38.9% (strong penalty 1.1% / 8.8% / 39.1%); copies per lineup
   16 → 3-16. Better in 2 of 3, much worse in 1: three contests aren't evidence; nothing shipped.
-  Next: more standings exports, and a field simulation on the replay slates.
+  Field simulation (tools/backtest/field-bt.js; 432 replay slates, a 50,000-entry field simulated
+  as entrants optimizing our projections with lognormal noise sigma 0.5, which matched the real
+  contests' captain ownership and duplication; DK-style payouts split among copies): with the
+  field noisier than us, current builder 19.1 first places / ROI +914%, duplication-penalized
+  10.0 / +437%, contest simulation (a lineup only counts in a simulated game if it beats the
+  estimated field, split by predicted copies) 13.0 / +586% (bootstrap: current out-earns them in
+  97% / 89% of resampled seasons). With our projections given their own errors (OURSIG 0.25, a
+  field as sharp as us): current 10.1 / +461%, penalized 13.0 / +587% (out-earns current in 70%
+  of resamples), contest sim 10.0 / +442% (45%); cashing 23.5% vs ~17%. The simulated field is
+  still far weaker than the real one (real ROI −49%), and wins are rare enough (10-19 in 432) that
+  none of this is decisive. Not shipped. Real-field tests so far favor the penalty in 2 of 3
+  contests; more standings exports are the evidence that would settle it.
+  Next: more standings exports.
   Tested, not shipped: a DFS correction by snap share (players who barely played on offense last
   game projected 2.10, scored 1.74; WR4+ on the depth chart 3.34 vs 2.93; regulars 8.85 vs 9.45).
   Multipliers by last-game or last-3 snap share, fit on one season: MAE 4.333 → 4.355 / 4.333,
