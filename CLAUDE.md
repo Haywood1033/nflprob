@@ -92,6 +92,18 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   steps (average top exposure 68% across the replay). Holding a hard 35% cap was worse: best of 20
   −1.44 (95% CI −2.05 to −0.82; 89 better / 123 worse; within 90% of best 34.1% → 30.3%); with a
   $46,000 / $48,000 salary floor −1.40 / −1.58. So heavy exposure to the top projection is kept.
+  Top-end review (Dec 2026, after 30 days of entries: 219 NFL entries, $725 in / $370 back, best
+  finishes top 1-3%, winners' captains often cheap: Keon Coleman $2,800, Jordan Addison $4,800).
+  432 replay slates (2025 wk 3 - 2026 wk 15, current projections): the hindsight-best lineup's
+  captain was in our top 4 projected 59% of the time (5-8th 22%, 9th+ 13%, K/DST 5%); 51% of
+  those lineups had QB + 2 of his WR/TE, 66% had 4+ players from one team. Tested on top-end
+  metrics (best of 20 within 90% / 95% of the hindsight best, best captain in the set):
+  current 32.6% / 9.5% / 57.6%; top 8 captains 30.1% / 8.6% / 68.5%; any captain 32.2% / 8.6% /
+  71.5% (more right captains, worse lineups around them); correlations ×1.25 / ×1.5 / ×2
+  34.5% / 36.1% / 31.7% (best of 20 −0.06 / +0.47 / −0.03: no trend, so noise); a team game-
+  script factor (+0.15 same-team) 31.5%; ×1.5 with top 6 captains 33.1%. None shipped. Not testable
+  without data: ownership (the field's chalk vs a leverage captain); needs DK contest standings
+  exports with % drafted.
   Tested, not shipped: a DFS correction by snap share (players who barely played on offense last
   game projected 2.10, scored 1.74; WR4+ on the depth chart 3.34 vs 2.93; regulars 8.85 vs 9.45).
   Multipliers by last-game or last-3 snap share, fit on one season: MAE 4.333 → 4.355 / 4.333,
