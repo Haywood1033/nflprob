@@ -178,8 +178,15 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   Examples: Van Jefferson (WAS WR4, one big game) wk 11 8.3 → 5.1 DK
   (scored 0); Michael Mayer (TE2, Bowers out) wk 12 only 5.5 → 6.3 (scored 18.3): with Bowers out
   in wk 11 he'd scored 1.4, so the data doesn't support a big TE2 bump on average.
-- DFS projects QB rushing and RB receiving from plain recent averages (the props tabs use the
-  matchup-adjusted models). Only switch DFS after the backtest shows the models are better.
+- DFS sub-models vs the props tabs' (Dec 2026; every 2025-26 game wk 3+, leak-free, final DK points):
+  QB passing TDs (`QB_TD_PULLBACK` in lib/dfs-projections.js) were his plain recent average; now his
+  season TDs per pass pulled toward the league rate by 200 passes, × his passes a game, × implied
+  points / 23. 820 starts: TDs missed 1.032 → 0.930, DK 6.518 → 6.352 (2025 6.469 → 6.257, 2026
+  6.581 → 6.476; 95% CI −0.27 to −0.07); shipped. QB rushing with the rushing tab's model: rush
+  yards 12.63 → 12.30, DK 6.518 → 6.500 (CI −0.06 to +0.02; 2025 worse): noise, not shipped. RB
+  receiving with the receiving tab's model: rec yards 10.17 → 10.55 (overprojects +2.2), DK 4.702 →
+  4.744 (worse): not shipped. Both stay plain recent averages. Sportsbook player prop lines aren't
+  used in DFS (no history to test with yet).
 - DFS availability comes from ESPN's rosters (`makeRosterNote` in `lib/dfs-projections.js`): a
   QB/RB/WR/TE/K who isn't on his team's ESPN roster (practice squad, released) or is Out / IR
   projects zero with the reason. A roster that fails to load checks nothing.
@@ -193,8 +200,8 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   INT rates. 691 named-QB starts 2025-26: average miss 6.608 → 6.547 (2025 6.706 → 6.623, 2026
   6.440 → 6.416); the 64 affected starts 7.92 → 7.27 (projected 8.46 → 12.12, scored 12.99). Scaling
   his own per-pass rates instead was worse (6.633; Dillon Gabriel 6 → 43); all of the missing passes
-  7.90, three quarters 7.40 (the half was picked on these games). Rudolph 8.2 → 12.9. QB passing TDs
-  are still a plain recent average (Stroud 3.3 a game over his last 4); worth testing a pull-back.
+  7.90, three quarters 7.40 (the half was picked on these games). Rudolph 8.2 → 12.9. QB passing TDs: see
+  see the next item.
   Applies only to this week's starter (not benched) with passing history for the team: the first
   version also gave backups with no passes half the team's volume (Will Howard / Drew Allar).
 - QB mop-up games and short samples (passing tab and DFS; `realQbGames` / `withTeamPassVolume` in
