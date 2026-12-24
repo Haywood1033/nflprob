@@ -104,6 +104,16 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   script factor (+0.15 same-team) 31.5%; ×1.5 with top 6 captains 33.1%. None shipped. Not testable
   without data: ownership (the field's chalk vs a leverage captain); needs DK contest standings
   exports with % drafted.
+  Field ownership (three full DK contest standings, 2026 wk 15: SF@LAC 78,896 entries, CHI@BUF
+  19,672, DET@MIN 59,187): the field's captain / flex ownership follows our projection ranks
+  (top 2-3 projected 16-32% captain); fitted leave-one-game-out, captain ownership missed by ~3
+  points, flex by ~7. Duplication is the big leak: the owner's lineups averaged 33 / 11 / 16
+  copies in the field (lineups within 3% of the top projection average up to 29 copies). Test on
+  the real field (candidates = the field's own salary-legal lineups, 15 picked, scored by the
+  actual results): current-style simulation best rank 11.5% / 17.2% / 20.8%; with a predicted-
+  duplication penalty 5.8% / 4.2% / 38.9% (strong penalty 1.1% / 8.8% / 39.1%); copies per lineup
+  16 → 3-16. Better in 2 of 3, much worse in 1: three contests aren't evidence; nothing shipped.
+  Next: more standings exports, and a field simulation on the replay slates.
   Tested, not shipped: a DFS correction by snap share (players who barely played on offense last
   game projected 2.10, scored 1.74; WR4+ on the depth chart 3.34 vs 2.93; regulars 8.85 vs 9.45).
   Multipliers by last-game or last-3 snap share, fit on one season: MAE 4.333 → 4.355 / 4.333,
