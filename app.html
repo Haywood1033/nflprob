@@ -1665,7 +1665,7 @@ const dfsState = {
   players: [], slateType: null, // 'showdown' | 'classic'
   awayAbbr: null, homeAbbr: null, // showdown only — one game
   games: [], // classic only — every game represented in the upload
-  year: null, locked: new Set(), captainLock: null, excluded: new Set(),
+  year: null, locked: new Set(), active: new Set(), captainLock: null, excluded: new Set(),
   lastResult: null, lineupCount: 20, projecting: false, fewerDuplicates: true, contestSize: 50000,
 };
 
@@ -1783,7 +1783,7 @@ function dfsIngestShowdownRows(rows) {
   }));
   dfsState.slateType = 'showdown';
   dfsState.awayAbbr = m[1]; dfsState.homeAbbr = m[2]; dfsState.year = m[5]; dfsState.games = [];
-  dfsState.locked = new Set(); dfsState.captainLock = null; dfsState.excluded = new Set(); dfsState.lastResult = null; dfsState.view = "players"; dfsState.dirty = false;
+  dfsState.locked = new Set(); dfsState.active = new Set(); dfsState.captainLock = null; dfsState.excluded = new Set(); dfsState.lastResult = null; dfsState.view = "players"; dfsState.dirty = false;
   dfsFetchProjections(); // renders the table itself (loading state first, then with Proj Pts filled in)
 }
 
@@ -1817,7 +1817,7 @@ function dfsIngestClassicRows(rows) {
   dfsState.slateType = 'classic';
   dfsState.games = [...new Map(players.map(p => [p.awayAbbr + '@' + p.homeAbbr, { awayAbbr: p.awayAbbr, homeAbbr: p.homeAbbr }])).values()];
   dfsState.year = year; dfsState.awayAbbr = null; dfsState.homeAbbr = null;
-  dfsState.locked = new Set(); dfsState.captainLock = null; dfsState.excluded = new Set(); dfsState.lastResult = null; dfsState.view = "players"; dfsState.dirty = false;
+  dfsState.locked = new Set(); dfsState.active = new Set(); dfsState.captainLock = null; dfsState.excluded = new Set(); dfsState.lastResult = null; dfsState.view = "players"; dfsState.dirty = false;
   dfsFetchProjections();
 }
 
@@ -1844,14 +1844,14 @@ async function dfsFetchProjections() {
   try {
     // Locks go along: a locked player skips the injury/roster checks (he's playing), so his
     // projection shows here instead of 0.
-    const payload = { ...dfsBasePayload(), lineupCount: 1, lockedIds: [...dfsState.locked], ...(dfsState.slateType === 'classic' ? {} : { captainLockId: dfsState.captainLock }) };
+    const payload = { ...dfsBasePayload(), lineupCount: 1, lockedIds: [...dfsState.locked], activeIds: [...dfsState.active], ...(dfsState.slateType === 'classic' ? {} : { captainLockId: dfsState.captainLock }) };
     const res = await fetch(dfsEndpoint(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json();
     if (Array.isArray(data.players)) {
       const byId = {}; data.players.forEach(p => { byId[p.id] = p; });
       dfsState.players = dfsState.players.map(p => {
         const proj = byId[p.id];
-        return proj ? { ...p, projPoints: proj.points, projModeled: proj.modeled, projLowSample: proj.lowSample, projUnmodeledTeammates: proj.unmodeledTeammates, projNote: proj.note, projBreakdown: proj.breakdown, projOwn: proj.projOwn, projCptOwn: proj.projCptOwn, projForced: dfsState.locked.has(p.id) || dfsState.captainLock === p.id } : p;
+        return proj ? { ...p, projPoints: proj.points, projModeled: proj.modeled, projLowSample: proj.lowSample, projUnmodeledTeammates: proj.unmodeledTeammates, projNote: proj.note, projBreakdown: proj.breakdown, projOwn: proj.projOwn, projCptOwn: proj.projCptOwn, projForced: dfsState.locked.has(p.id) || dfsState.active.has(p.id) || dfsState.captainLock === p.id } : p;
       });
     }
   } catch (e) { /* non-fatal — see comment above */ }
@@ -1868,7 +1868,7 @@ function renderDfsPlayerTable() {
   const isClassic = dfsState.slateType === 'classic';
   const sorted = [...dfsState.players].sort((a, b) => b.salary - a.salary);
   const rows = sorted.map(p => {
-    const locked = dfsState.locked.has(p.id);
+    const locked = dfsState.locked.has(p.id), active = dfsState.active.has(p.id);
     const isCaptain = dfsState.captainLock === p.id;
     const excluded = dfsState.excluded.has(p.id);
     const projCell = dfsState.projecting
@@ -1887,6 +1887,7 @@ function renderDfsPlayerTable() {
       ${isClassic ? '' : `<td class="td-touch num-col">${p.projOwn != null && !dfsState.projecting ? `${Math.round(p.projOwn)}%<div style="font-size:10px;color:var(--t3)">${Math.round(p.projCptOwn || 0)}% CPT</div>` : '—'}</td>`}
       <td>${p.status ? `<span style="color:var(--red);font-family:var(--mono);font-size:10px">${p.status}</span>` : ''}</td>
       <td><div style="display:flex;gap:4px">
+        <span class="dfs-ctrl${active ? ' on' : ''}" data-dfs-in="${p.id}" title="He's playing: project him and let the optimizer use him where he fits (not forced into lineups)">IN</span>
         <span class="dfs-ctrl${locked ? ' on' : ''}" data-dfs-lock="${p.id}" title="Must be in the final lineup">LOCK</span>
         ${isClassic ? '' : `<span class="dfs-ctrl dfs-ctrl-cpt${isCaptain ? ' on' : ''}" data-dfs-cpt="${p.id}" title="Force this player as Captain">CPT</span>`}
         <span class="dfs-ctrl dfs-ctrl-x${excluded ? ' on' : ''}" data-dfs-exclude="${p.id}" title="Never include this player">OUT</span>
@@ -1917,7 +1918,7 @@ function renderDfsPlayerTable() {
     </div>`}
     <div class="pos-pills" id="dfsViewTabs" style="margin-bottom:12px"></div>
     <div data-dfs-pane="players">
-    <div style="font-size:10px;font-family:var(--mono);color:var(--t3);margin-bottom:4px">LOCK = must be in the lineup${isClassic ? '' : ' &nbsp;·&nbsp; CPT = force as Captain (implies LOCK)'} &nbsp;·&nbsp; OUT = exclude entirely</div>
+    <div style="font-size:10px;font-family:var(--mono);color:var(--t3);margin-bottom:4px">IN = he's playing (projected, used only where he fits) &nbsp;·&nbsp; LOCK = must be in every lineup${isClassic ? '' : ' &nbsp;·&nbsp; CPT = force as Captain (implies LOCK)'} &nbsp;·&nbsp; OUT = exclude entirely</div>
     <div style="font-size:10px;font-family:var(--mono);color:var(--t3);margin-bottom:12px">Tap a player's name for what's behind his projection &nbsp;·&nbsp; Avg Pts = DK's season average (from the uploaded file) &nbsp;·&nbsp; Proj Pts = this app's own model for THIS matchup specifically &nbsp;·&nbsp; MODEL = real pass/rush/rec projection, EST = recency-average fallback (DST/K, or no usage data found) &nbsp;·&nbsp; <span style="color:var(--amber)">⚠ THIN SAMPLE</span> = barely any track record behind the number (e.g. a brand-new starter) — the model has almost nothing real to go on here, so treat it with extra caution</div>
     <div class="table-scroll"><table class="td-table"><thead><tr><th>Pos</th><th>Player</th><th>Team</th><th class="num-col">Salary</th><th class="num-col">Avg Pts</th><th class="num-col">Proj Pts</th>${isClassic ? '' : '<th class="num-col" title="Share of the field expected to roster him (CPT: as captain)">Proj Own</th>'}<th>Status</th><th>Controls</th></tr></thead>
     <tbody>${rows}</tbody></table></div>
@@ -1937,6 +1938,12 @@ function renderDfsPlayerTable() {
     const pl = dfsState.players.find(x => x.id === id);
     if (pl && (!(pl.projPoints > 0) || pl.projForced)) dfsFetchProjections(); else renderDfsPlayerTable();
   }));
+  document.querySelectorAll('[data-dfs-in]').forEach(el => el.addEventListener('click', () => {
+    const id = el.dataset.dfsIn; dfsState.dirty = true;
+    if (dfsState.active.has(id)) dfsState.active.delete(id); else { dfsState.active.add(id); dfsState.excluded.delete(id); }
+    const pl = dfsState.players.find(x => x.id === id);
+    if (pl && (!(pl.projPoints > 0) || pl.projForced)) dfsFetchProjections(); else renderDfsPlayerTable();
+  }));
   document.querySelectorAll('[data-dfs-cpt]').forEach(el => el.addEventListener('click', () => {
     const id = el.dataset.dfsCpt; dfsState.dirty = true;
     dfsState.captainLock = dfsState.captainLock === id ? null : id;
@@ -1947,7 +1954,7 @@ function renderDfsPlayerTable() {
   document.querySelectorAll('[data-dfs-exclude]').forEach(el => el.addEventListener('click', () => {
     const id = el.dataset.dfsExclude; dfsState.dirty = true;
     if (dfsState.excluded.has(id)) dfsState.excluded.delete(id);
-    else { dfsState.excluded.add(id); dfsState.locked.delete(id); if (dfsState.captainLock === id) dfsState.captainLock = null; }
+    else { dfsState.excluded.add(id); dfsState.locked.delete(id); dfsState.active.delete(id); if (dfsState.captainLock === id) dfsState.captainLock = null; }
     renderDfsPlayerTable();
   }));
   if (!overLocked) document.getElementById('dfsBuildBtn').addEventListener('click', dfsBuildLineup);
@@ -2010,7 +2017,7 @@ async function dfsBuildLineup() {
   try {
     const payload = {
       ...dfsBasePayload(),
-      lockedIds: [...dfsState.locked], excludedIds: [...dfsState.excluded],
+      lockedIds: [...dfsState.locked], activeIds: [...dfsState.active], excludedIds: [...dfsState.excluded],
       lineupCount: dfsState.lineupCount,
       ...(dfsState.slateType === 'classic' ? {} : { fewerDuplicates: dfsState.fewerDuplicates, contestSize: dfsState.contestSize }),
       ...(isClassic ? {} : { captainLockId: dfsState.captainLock }),

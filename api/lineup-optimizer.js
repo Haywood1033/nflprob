@@ -10,7 +10,7 @@ const { estimateField } = require('../lib/dfs-field.js');
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
 
-  const { players, awayAbbr, homeAbbr, year, lockedIds, captainLockId, excludedIds, lineupCount, maxExposure, fewerDuplicates = true, contestSize = 50000 } = req.body || {};
+  const { players, awayAbbr, homeAbbr, year, lockedIds, activeIds, captainLockId, excludedIds, lineupCount, maxExposure, fewerDuplicates = true, contestSize = 50000 } = req.body || {};
   if (!Array.isArray(players) || !players.length) {
     return res.status(400).json({ error: 'players array required — upload a DK Showdown salary CSV/XLSX and pass its FLEX rows' });
   }
@@ -21,12 +21,13 @@ module.exports = async function handler(req, res) {
   const start = Date.now();
   try {
     // Locked players (and a locked captain) skip the injury/roster checks: the lock says he's playing.
-    const projectionData = await buildDfsProjections({ uploadedPlayers: players, year: Number(year), awayAbbr, homeAbbr, lockedIds: [...(Array.isArray(lockedIds) ? lockedIds : []), ...(captainLockId ? [captainLockId] : [])] });
+    const projectionData = await buildDfsProjections({ uploadedPlayers: players, year: Number(year), awayAbbr, homeAbbr, lockedIds: [...(Array.isArray(lockedIds) ? lockedIds : []), ...(captainLockId ? [captainLockId] : []), ...(Array.isArray(activeIds) ? activeIds : [])] }); // IN = playing, projected, not forced into lineups
 
     // A QB who isn't this week's starter keeps his projection (shown, lockable) but only enters the
     // pool when the user locks him in.
     const isLocked = p => (Array.isArray(lockedIds) && lockedIds.includes(p.id)) || captainLockId === p.id;
-    const pool = projectionData.players.filter(p => p.points > 0 && (!p.benched || isLocked(p)));
+    const isIn = p => Array.isArray(activeIds) && activeIds.includes(p.id);
+    const pool = projectionData.players.filter(p => p.points > 0 && (!p.benched || isLocked(p) || isIn(p)));
     // Capped at 20 to match standard large-field GPP max-entry limits. Each additional lineup
     // only re-runs the knapsack DP once for its candidate captain (a few thousand ops on a
     // ~30-40 player Showdown pool), so even 20 stays well within the request budget — the
