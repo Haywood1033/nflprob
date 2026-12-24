@@ -122,7 +122,7 @@ async function handler(req, res) {
         const expected = position === 'RB' ? carryModel(candidate.name) : null;
         let carryFactor = 1;
         if (expected && usage.recentShare > 0 && usage.teamWeightedCarriesPerGame) {
-          carryFactor = Math.max(0.3, Math.min(3, expected.targets / (usage.recentShare * usage.teamWeightedCarriesPerGame)));
+          carryFactor = Math.max(0.3, Math.min(5, expected.targets / (usage.recentShare * usage.teamWeightedCarriesPerGame)));
           usage.recentShare *= carryFactor;
         }
         const defAllowed = computeRushDefenseAllowed(teamRows, t.oppAbbr, throughWeek, recencyWindow(throughWeek), toNflverseAbbr);

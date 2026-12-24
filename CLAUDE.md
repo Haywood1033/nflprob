@@ -175,6 +175,15 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   missed 2.735 → 2.590 (other season), with another RB out 3.522 → 3.136; DFS RB points 4.813 →
   4.671 with both (2025 4.753 → 4.594, 2026 4.918 → 4.808); all positions 4.432 → 4.346. Used by
   DFS and the rushing tab (drawer: snap share, depth chart). QBs keep their plain rushing average.
+  Backfield top-up (Dec 2026, `BACKFIELD_TOPUP` in lib/expected-targets.js): the healthy backs'
+  expected carries are topped up by 60% of the gap to the team's RB carries a game, in proportion
+  to each back's expectation; a back's carries can now go to 5x his recent average (was 3x). Why:
+  58 games where backs with half the recent share were out, the backs who played got 17.6
+  carries, projected 9.6 (Tank Bigsby 2026 wk 16, Barkley and Shipley out: 8.3 carries -> 11.9).
+  Fit on one season, tested on the other: carries per back missed 3.56 -> 3.25 / 3.46 -> 3.11;
+  2,227 RB games: DK points 4.589 -> 4.551 (both seasons better), rush yards 18.68 -> 18.52
+  (bias -8.4 -> -2.3). With main backs out, raw rush yards got worse (20.07 -> 20.74: who gets the
+  carries is uncertain) but after the tab's season-average blend better (21.1 -> 19.8).
   Examples: Van Jefferson (WAS WR4, one big game) wk 11 8.3 → 5.1 DK
   (scored 0); Michael Mayer (TE2, Bowers out) wk 12 only 5.5 → 6.3 (scored 18.3): with Bowers out
   in wk 11 he'd scored 1.4, so the data doesn't support a big TE2 bump on average.
