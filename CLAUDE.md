@@ -302,6 +302,9 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   opens the player panel (`dfsPanelHTML`: Projection, Role, Projected stat line, Heads up; built
   from `breakdown` on each projected player), and a 0.0 player shows the reason under his name; a build switches to
   Lineups; lock / exclude changes keep the last build visible with a "Rebuild" note.
+  Controls: IN (he's playing: skips the injury / roster / stale-role zeroing and is projected, but
+  isn't forced into lineups; `activeIds`), LOCK (every lineup), CPT, OUT. The zero-reason notes say
+  "Tap IN" (LOCK meant 100% exposure, which the owner doesn't want for a guess).
 - **Mobile scrolling:** on touch screens the document never scrolls: `html`/`body` are a fixed-height
   column (header, tab bar, then `#scroller`, which is the only thing that scrolls). Desktop keeps
   the sticky header and document scrolling. Why: measured on the owner's phone (Chrome on iOS,
