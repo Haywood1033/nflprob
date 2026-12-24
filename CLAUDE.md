@@ -200,8 +200,8 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   INT rates. 691 named-QB starts 2025-26: average miss 6.608 → 6.547 (2025 6.706 → 6.623, 2026
   6.440 → 6.416); the 64 affected starts 7.92 → 7.27 (projected 8.46 → 12.12, scored 12.99). Scaling
   his own per-pass rates instead was worse (6.633; Dillon Gabriel 6 → 43); all of the missing passes
-  7.90, three quarters 7.40 (the half was picked on these games). Rudolph 8.2 → 12.9. QB passing TDs: see
-  see the next item.
+  7.90, three quarters 7.40 (the half was picked on these games). Rudolph 8.2 → 12.9. QB passing TDs: see "DFS sub-models"
+  above.
   Applies only to this week's starter (not benched) with passing history for the team: the first
   version also gave backups with no passes half the team's volume (Will Howard / Drew Allar).
 - QB mop-up games and short samples (passing tab and DFS; `realQbGames` / `withTeamPassVolume` in
