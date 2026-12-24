@@ -51,3 +51,20 @@ test('simulation: minUnique keeps every two lineups at least that many players a
     assert.ok([...a].filter(x => b.has(x)).length <= 4);
   }
 });
+
+test('field estimate and fewer duplicates: ownership sums sensibly, and the discount lowers expected copies', () => {
+  const { estimateField } = require('../lib/dfs-field.js');
+  const { simLineups } = require('../lib/dfs-sim.js');
+  const pool = [];
+  const pos = ['QB', 'RB', 'WR', 'WR', 'TE', 'K', 'DST', 'WR', 'RB', 'WR'];
+  for (const team of ['AAA', 'BBB']) pos.forEach((p, i) => pool.push({ id: team + i, name: team + i, pos: p, team, salary: 3000 + 700 * (9 - i), points: 4 + 2 * (9 - i), sd: 5 }));
+  const f = estimateField(pool, { entrants: 120 });
+  const cptTotal = Object.values(f.cptOwn).reduce((a, b) => a + b, 0), flexTotal = Object.values(f.flexOwn).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(cptTotal - 1) < 1e-9 && Math.abs(flexTotal - 5) < 1e-9);
+  const copiesOf = l => f.copies(l.captain.id, l.flex.map(p => p.id), 50000);
+  const opts = { count: 6, candidateSims: 60, evalSims: 300, maxExposure: 1 };
+  const plain = simLineups(pool, opts), fewer = simLineups(pool, { ...opts, copiesOf });
+  const avg = ls => ls.reduce((a, l) => a + copiesOf(l), 0) / ls.length;
+  assert.ok(avg(fewer) <= avg(plain));
+  assert.ok(fewer.every(l => typeof l.expectedCopies === 'number'));
+});

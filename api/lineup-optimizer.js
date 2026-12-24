@@ -1,6 +1,7 @@
 const { buildDfsProjections } = require('../lib/dfs-projections.js');
 const { optimizeLineups } = require('../lib/dfs-optimizer.js');
 const { simLineups } = require('../lib/dfs-sim.js');
+const { estimateField } = require('../lib/dfs-field.js');
 
 // Single-game Showdown only (Captain + 5 FLEX, one game). A DK "Classic" multi-game slate
 // uses real roster positions (QB/RB/RB/WR/WR/WR/TE/FLEX/DST) and a schedule spanning several
@@ -9,7 +10,7 @@ const { simLineups } = require('../lib/dfs-sim.js');
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
 
-  const { players, awayAbbr, homeAbbr, year, lockedIds, captainLockId, excludedIds, lineupCount, maxExposure } = req.body || {};
+  const { players, awayAbbr, homeAbbr, year, lockedIds, captainLockId, excludedIds, lineupCount, maxExposure, fewerDuplicates = true, contestSize = 50000 } = req.body || {};
   if (!Array.isArray(players) || !players.length) {
     return res.status(400).json({ error: 'players array required — upload a DK Showdown salary CSV/XLSX and pass its FLEX rows' });
   }
@@ -55,7 +56,17 @@ module.exports = async function handler(req, res) {
     // to 33% of games. If the simulation comes up short of the count, the optimizer's lineups fill
     // the rest. Every two lineups differ by at least 2 players (minUnique): best of 20 +0.43 (95% CI
     // −0.02 to +0.88), within 90% of the best possible 32.7% → 34.1%; 3 players was worse (−1.67).
-    let lineups = count > 1 ? simLineups(pool, { ...opts, minUnique: 2 }) : optimizeLineups(pool, opts);
+    // The field estimate (lib/dfs-field.js): projected ownership for the page, and expected copies of
+    // each lineup. Fewer duplicates (default on for 2+ lineups): a lineup's share of a simulated win is
+    // split with the field's expected copies. The owner's lineups averaged 11-33 copies in three real
+    // contests (2026 wk 15); on those fields the discount picked better in 2 of 3, and in a
+    // 432-game field simulation it won 13 first places to 10 when the field is as sharp as us (but
+    // 10 to 19 when the field is weaker). Adopted on the owner's real results (−49% ROI, no wins
+    // in 219 entries) and to be judged on real contest exports. See CLAUDE.md.
+    const field = estimateField(pool);
+    const size = Math.min(Math.max(Number(contestSize) || 50000, 100), 2000000);
+    const copiesOf = fewerDuplicates ? l => field.copies(l.captain.id, l.flex.map(p => p.id), size) : null;
+    let lineups = count > 1 ? simLineups(pool, { ...opts, minUnique: 2, copiesOf }) : optimizeLineups(pool, opts);
     if (count > 1 && lineups.length < count) {
       const have = new Set(lineups.map(l => l.captain.id + '|' + l.flex.map(p => p.id).sort().join(',')));
       for (const l of optimizeLineups(pool, opts)) {
@@ -77,8 +88,9 @@ module.exports = async function handler(req, res) {
       week: projectionData.week, year: projectionData.year,
       away: projectionData.away, home: projectionData.home,
       model: projectionData.model,
-      lineups,
-      players: projectionData.players,
+      lineups: lineups.map(l => (l.expectedCopies != null ? l : { ...l, expectedCopies: Math.round(field.copies(l.captain.id, l.flex.map(p => p.id), size)) })),
+      players: projectionData.players.map(p => ({ ...p, projOwn: field.own[p.id] != null ? +(100 * field.own[p.id]).toFixed(1) : 0, projCptOwn: +(100 * (field.cptOwn[p.id] || 0)).toFixed(1) })),
+      fewerDuplicates: !!fewerDuplicates, contestSize: size,
       elapsed: Date.now() - start,
     });
   } catch (e) {

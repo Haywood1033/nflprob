@@ -125,6 +125,15 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   still far weaker than the real one (real ROI −49%), and wins are rare enough (10-19 in 432) that
   none of this is decisive. Not shipped. Real-field tests so far favor the penalty in 2 of 3
   contests; more standings exports are the evidence that would settle it.
+  Shipped anyway on the owner's real results (−49% ROI, no wins, lineups duplicated 11-33×):
+  "Fewer duplicates" is the Showdown default for 2+ lineups (`copiesOf` in lib/dfs-sim.js: a
+  lineup's share of a simulated game it finishes near the top in is 1 / (1 + expected copies);
+  copies from `estimateField` in lib/dfs-field.js, 250 simulated entrants, sigma 0.5, cached per
+  pool). The page has a switch (off = the old builder) and a contest size (5k / 20k / 50k / 100k+,
+  copies scale with it); each lineup card shows its expected copies; the Players view shows
+  projected ownership (total and CPT). HOU@PIT check: expected copies 37.6 → 1.5 per lineup,
+  average lineup projection 67.1 → 61.2. Judge it on real contest exports
+  (tools/backtest/real-field-test.py); switch the default back if it isn't winning after 10-15.
   Next: more standings exports.
   Tested, not shipped: a DFS correction by snap share (players who barely played on offense last
   game projected 2.10, scored 1.74; WR4+ on the depth chart 3.34 vs 2.93; regulars 8.85 vs 9.45).
