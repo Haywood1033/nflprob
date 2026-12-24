@@ -200,6 +200,15 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   2,227 RB games: DK points 4.589 -> 4.551 (both seasons better), rush yards 18.68 -> 18.52
   (bias -8.4 -> -2.3). With main backs out, raw rush yards got worse (20.07 -> 20.74: who gets the
   carries is uncertain) but after the tab's season-average blend better (21.1 -> 19.8).
+  Tested, not shipped (Dec 2026, prompted by Tank Bigsby 2026 wk 16: 13.2 carries but 0.18 TDs and
+  0 catches, and Dallas Goedert zeroed after missing wk 15; switches off in code). (1) A back's
+  red-zone share × his carry growth (`RZ_SCALE_WITH_ROLE`): 2,227 RB games, DK 4.551 -> 4.567, main
+  backs out 4.791 -> 4.864 (TD bias -0.12 -> -0.04, but bigger misses). (2) The backfield top-up
+  for RB targets (`setRbTargetTopUp`, 0.3 / 0.6): 4.558 / 4.575, main backs out 4.806 / 4.841.
+  (3) A player who missed the latest game projected on his season role when his recent games had
+  none (`RETURN_SEASON_ROLE`): 16 past cases on the practice report cleared or Questionable, actual
+  3.3 points vs 6.25 projected; miss 3.31 if zeroed vs 4.61 projected (0.25-0.5 of it 3.0-3.2:
+  too few cases to fit). Returning players come back in smaller roles; the lock stays the way in.
   Examples: Van Jefferson (WAS WR4, one big game) wk 11 8.3 → 5.1 DK
   (scored 0); Michael Mayer (TE2, Bowers out) wk 12 only 5.5 → 6.3 (scored 18.3): with Bowers out
   in wk 11 he'd scored 1.4, so the data doesn't support a big TE2 bump on average.
