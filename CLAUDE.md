@@ -55,14 +55,14 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   team model alone vs the closing line: margin missed 9.41 / 10.51 vs 8.83 / 10.08 (2026 / 2025),
   total 11.13 / 10.79 vs 10.19 / 10.13, winner 64.4% vs 65.6%; when 10+ points apart Vegas had the
   winner 5 of 6, the model 2; the model's side of 7+ point total gaps hit 38%. Blend weights fit on
-  one season, tested on the other: 90-100% Vegas (win chance 50% one season, 100% the other). So
-  with a line the Slate card shows Vegas's implied team totals and no-vig moneyline win chance
-  (`withMarketGame` in lib/vegas-lines.js). The card gives one bet line (`gameBetText`): the teaser
-  leg when there is one, else "No edge on the spread or total"; the team model's own score
-  (`model.teamModel`) is only in the game drawer ("Our stats-only model"), and the Lean badge is
-  off when a line exists (it only named the favorite). The owner found the card's two scores
-  conflicting (Dec 2026). The Accuracy tab's game_winner
-  snapshot records what's shown. The props tabs' implied points use the line too
+  one season, tested on the other: 90-100% Vegas (win chance 50% one season, 100% the other).
+  The Slate card briefly showed the line's numbers as its headline; the owner found that canned
+  ("every favorite wins by the line"), then the model-vs-line pair conflicting. Now: the card's
+  headline is our team model; the line's implied score is `model.vegas` (drawer: "Line's
+  projected score"); the card's bet line (`gameBetText`) is the teaser leg when one qualifies,
+  else "Our side: <team> <line> (N pts off)" when the model is 3+ points off the spread, else
+  "Our model agrees with the spread"; the drawer gives the record (model side 53% at 3+ off).
+  The Accuracy tab's game_winner snapshot records the model again. The props tabs' implied points use the line too
   (`propsGameModel`): passing yards missed 67.97 -> 66.66 (852 QB games), rushing 19.89 -> 19.77
   (2,373), receiving 19.17 -> 19.02 (5,816), anytime TD Brier 0.1447 -> 0.1432 (8,211), each better
   in both seasons. DFS already used the line (lib/dfs-game-context.js). The team model still runs

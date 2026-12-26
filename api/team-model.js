@@ -100,9 +100,13 @@ module.exports = async function handler(req, res) {
       homeRestDays: market.homeRestDays, awayRestDays: market.awayRestDays,
       homeQbStatus, awayQbStatus,
     }), cal);
-    // With a line, the card shows Vegas's numbers (they beat the team model on past games; see
-    // withMarketGame in lib/vegas-lines.js); the team model's own read stays as model.teamModel.
-    const model = withMarketGame(teamOnly, market, winProbFromDiff);
+    // The card shows our own model; the line's implied score rides along as model.vegas for
+    // comparison (the line has been the more accurate of the two on game scores; the props tabs
+    // use it for game script, see propsGameModel). The owner wants our read on the card (Dec 2026).
+    const withLine = withMarketGame(teamOnly, market, winProbFromDiff);
+    const model = withLine.source === 'vegas'
+      ? { ...teamOnly, vegas: { homeImplied: withLine.homeImplied, awayImplied: withLine.awayImplied, total: withLine.total, homeWinProb: withLine.homeWinProb } }
+      : teamOnly;
 
     // Model-vs-market edge: positive homeMarginEdge means the model favors the home team by
     // more than the market line does (and vice versa for away). Only meaningful once a real

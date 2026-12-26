@@ -979,12 +979,16 @@ async function maybeSnapshotWeek(teamData, props) {
 
 function espnLogoUrl(abbr) { return abbr ? `https://a.espncdn.com/i/teamlogos/nfl/500/${abbr.toLowerCase()}.png` : ''; }
 // The model's total against the market's: "Model 5 over" / "Model 2.5 under" / "Model matches".
-// The card's one bet line: the teaser leg that has paid historically, or plainly no edge. (The score
-// above is the line's: nothing we've built predicts game scores better; see CLAUDE.md.)
-function gameBetText(g, market) {
+// The card's read against the line: the teaser leg when one qualifies (the bet that has paid),
+// else the side our model takes when it's 3+ points off the spread, else that it agrees.
+function gameBetText(g, market, m) {
   const t = market && market.teaserLeg;
   if (t) return `<span style="color:var(--teal);font-weight:700">Bet: teaser ${t.side === 'home' ? g.homeTeam : g.awayTeam} +${t.teased}</span>`;
-  return '<span style="color:var(--t3)">No edge on the spread or total</span>';
+  const gap = market && market.homeSpread != null && m && m.diff != null ? +(m.diff + market.homeSpread).toFixed(1) : null;
+  if (gap == null) return '';
+  if (Math.abs(gap) < 3) return '<span style="color:var(--t3)">Our model agrees with the spread</span>';
+  const home = gap > 0, line = home ? market.homeSpread : -market.homeSpread;
+  return `<span style="color:var(--t1);font-weight:600">Our side: ${home ? g.homeTeam : g.awayTeam} ${line > 0 ? '+' + line : line === 0 ? 'PK' : line}</span> <span style="color:var(--t3)">(${Math.abs(gap)} pts off)</span>`;
 }
 function weatherLabel(w) {
   if (!w || !Object.keys(w).length) return ''; if (w.dome) return '🏟 Dome';
@@ -1072,7 +1076,7 @@ function renderTeamModel(d, props) {
     const awayFav = m.awayWinProb != null && m.homeWinProb != null && m.awayWinProb > m.homeWinProb;
     const homeFav = m.awayWinProb != null && m.homeWinProb != null && m.homeWinProb > m.awayWinProb;
     const favTag = fav => fav ? `<div class="slate-fav-tag">${icon('check')} Projected Winner</div>` : '';
-    const mlTier = m.source === 'vegas' ? null : mlLeanTier(m.homeWinProb); // with a line the favorite isn't a recommendation
+    const mlTier = mlLeanTier(m.homeWinProb);
     const backupTeam = market.homeQbStatus==='backup'?g.homeTeam:market.awayQbStatus==='backup'?g.awayTeam:null;
     const riskBadges = [
       backupTeam?`<span class="badge-backup">${backupTeam} Backup QB</span>`:'',
@@ -1090,7 +1094,7 @@ function renderTeamModel(d, props) {
       <div class="slate-meta-row"><div class="slate-meta-item"><div class="slate-meta-val">${m.total??'—'}</div><div class="slate-meta-lbl">Total</div></div>
       <div class="slate-meta-item center"><div class="slate-meta-val" style="color:${awayFav?'var(--teal)':'var(--t3)'}">${m.awayWinProb??'—'}%</div><div class="slate-meta-lbl">${g.awayTeam} Win</div></div>
       <div class="slate-meta-item"><div class="slate-meta-val" style="color:${homeFav?'var(--teal)':'var(--t3)'}">${m.homeWinProb??'—'}%</div><div class="slate-meta-lbl">${g.homeTeam} Win</div></div></div>
-      ${market.available?`<div class="slate-market-row"><span>Vegas: ${market.homeSpread<0?g.homeTeam+' '+market.homeSpread:g.awayTeam+' '+(-market.homeSpread)} · O/U ${market.totalLine}</span>${gameBetText(g, market)}</div>`:''}
+      ${market.available?`<div class="slate-market-row"><span>Vegas: ${market.homeSpread<0?g.homeTeam+' '+market.homeSpread:g.awayTeam+' '+(-market.homeSpread)} · O/U ${market.totalLine}</span>${gameBetText(g, market, m)}</div>`:''}
       <div class="slate-targets">${gameTop?`<div class="slate-target-row"><span class="slate-target-lbl">Top Target</span><span class="slate-target-val">${gameTop.name}</span><span class="slate-target-prob">${gameTop.prob}%</span></div>`:''}
       ${awayTd[0]?`<div class="slate-target-row"><span class="slate-target-lbl">${g.awayTeam} TD</span><span class="slate-target-val">${awayTd[0].name}</span><span class="slate-target-prob">${awayTd[0].prob}%</span></div>`:''}
       ${homeTd[0]?`<div class="slate-target-row"><span class="slate-target-lbl">${g.homeTeam} TD</span><span class="slate-target-val">${homeTd[0].name}</span><span class="slate-target-prob">${homeTd[0].prob}%</span></div>`:''}</div>
@@ -1116,7 +1120,7 @@ function openSlateDrawer(idx) {
   const {g,m,homeTd,awayTd,allProps,market,weatherText} = sg; const isShootout = m.shootoutSignal;
   const top3Row = p => `<div class="slate-target-row"><span class="slate-target-val">${p.name} <span style="color:var(--t3)">(${p.position||p.team})</span></span><span class="slate-target-prob">${p.prob}%</span></div>`;
   const propRow = p => `<div class="slate-target-row"><span class="slate-target-val">${p.name} — ${p.statLabel}</span><span class="slate-target-prob">${p.value}</span></div>`;
-  const mlTier = m.source === 'vegas' ? null : mlLeanTier(m.homeWinProb); // with a line the favorite isn't a recommendation
+  const mlTier = mlLeanTier(m.homeWinProb);
   const mlLeanText = { strong: icon('bolt')+' Strong Lean', lean: 'Lean', tossup: 'Toss-up' };
   const leanBits = [weatherText?icon('sun')+' '+weatherText:'', isShootout?icon('flame')+' Shootout':m.lowScoringSignal?icon('shield')+' Low Scoring':'', mlTier?mlLeanText[mlTier]:''].filter(Boolean);
   const header = `<div class="dd-name">${g.awayTeam} @ ${g.homeTeam}</div><div class="dd-sub" style="display:flex;gap:10px;align-items:center">${leanBits.join('<span style="color:var(--t3)">·</span>')}</div>`;
@@ -1135,7 +1139,8 @@ function openSlateDrawer(idx) {
     ${market.available?`<div class="slate-modal-section" style="padding:12px 0"><div class="slate-modal-section-hdr">Market &amp; Risk Signals</div>
       <div class="slate-target-row"><span class="slate-target-lbl">Vegas Spread</span><span class="slate-target-val">${market.homeSpread<0?g.homeTeam+' '+market.homeSpread:g.awayTeam+' '+(-market.homeSpread)}</span></div>
       <div class="slate-target-row"><span class="slate-target-lbl">Vegas Total</span><span class="slate-target-val">${market.totalLine}</span></div>
-      ${m.teamModel?`<div class="slate-target-row"><span class="slate-target-lbl">Our stats-only model</span><span class="slate-target-val">${g.awayTeam} ${m.teamModel.awayImplied} – ${g.homeTeam} ${m.teamModel.homeImplied}</span></div>`:''}
+      ${m.vegas?`<div class="slate-target-row"><span class="slate-target-lbl">Line's projected score</span><span class="slate-target-val">${g.awayTeam} ${m.vegas.awayImplied} – ${g.homeTeam} ${m.vegas.homeImplied} · ${m.vegas.homeWinProb >= 50 ? g.homeTeam + ' ' + m.vegas.homeWinProb : g.awayTeam + ' ' + (100 - m.vegas.homeWinProb).toFixed(1)}% to win</span></div>`:''}
+      ${market.homeSpread!=null&&m.diff!=null?`<div class="slate-target-row"><span class="slate-target-lbl">Our model vs the spread</span><span class="slate-target-val">${Math.abs(m.diff+market.homeSpread)<0.5?'In line':`${(m.diff+market.homeSpread)>0?g.homeTeam:g.awayTeam} by ${Math.abs(+(m.diff+market.homeSpread).toFixed(1))} more pts`}</span></div><div class="pp-note" style="margin:2px 0 8px">When our model has been 3 or more points off the spread, its side has covered 53% of the time (2025–26). Flagged teaser legs have the stronger record (79% since 2018).</div>`:''}
       ${market.keyNumber?`<div class="slate-target-row"><span class="slate-target-lbl">Key Number</span><span class="slate-target-val">${market.keyNumber.onHook?'On the hook at '+market.keyNumber.nearestKeyNumber:market.keyNumber.distance+' pts from '+market.keyNumber.nearestKeyNumber}</span></div>`:''}
       ${market.teaserCrossings?.length?`<div class="slate-target-row"><span class="slate-target-lbl">6pt Teaser Crosses</span><span class="slate-target-val">${market.teaserCrossings.join(', ')}</span></div>`:''}
       ${market.teaserLeg?`<div class="slate-target-row"><span class="slate-target-lbl">Teaser Leg</span><span class="slate-target-val">${market.teaserLeg.side==='home'?g.homeTeam:g.awayTeam} +${market.teaserLeg.line} → +${market.teaserLeg.teased}</span></div><div class="pp-note" style="margin:2px 0 8px">Underdogs of 1.5 to 2.5 points teased 6 points with a total of 49 or less have covered 79% of the time since 2018. A 2-team teaser at −120 needs 74% per leg to profit.</div>`:''}
