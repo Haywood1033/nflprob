@@ -77,3 +77,9 @@ test('teaser leg: underdogs of 1.5 to 2.5 only', () => {
   assert.deepEqual(teaserLeg(-1.5, 47), { side: 'home', line: 1.5, teased: 7.5, strong: true });
   assert.equal(teaserLeg(3, 44), null); assert.equal(teaserLeg(-7.5, 44), null); assert.equal(teaserLeg(1, 44), null); assert.equal(teaserLeg(null, 44), null);
 });
+
+test('nflverse schedule times convert from New York time', () => {
+  const { easternToUtc } = require('../lib/schedule.js');
+  assert.equal(easternToUtc('2026-12-27', '13:00'), '2026-12-27T18:00Z'); // EST
+  assert.equal(easternToUtc('2026-09-13', '20:20'), '2026-09-14T00:20Z'); // EDT, next day in UTC
+});

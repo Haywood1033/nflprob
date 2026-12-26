@@ -85,6 +85,12 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   with its teased line and the historical win rate of its kind of leg; best 2- and 3-team teasers
   from the flagged legs (one per game); tick legs to build your own (combined = product of rates,
   shown against the 2-team -120 / 3-team +160 break-even).
+- ESPN schedule fallback (Dec 2026: ESPN's scoreboard stopped answering the live server; the Slate
+  tab showed "No games found" after a deploy emptied its cache). `fetchWeekSchedule` in
+  lib/schedule.js falls back to nflverse's games.csv (`scheduleFromNflverse`: ESPN game ids from the
+  `espn` column, kickoff from gameday/gametime in New York time, line from the same file), and
+  `fetchCurrentWeek` to `currentWeekFromNflverse` (same Tuesday rollover). ESPN-only extras
+  (ESPN's live line, rosters, prop lines) still need ESPN.
 - The QB fix relies on ESPN's injury report; if ESPN lags, the app can name an injured starter.
 - DFS review after MIN@SF (2026 week 11, a 35-10 blowout; replayed leak-free on the real salary
   file): the 20 lineups were near-copies (McCaffrey 16-17/20, Purdy 15/20) because the 35% exposure
