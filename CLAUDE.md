@@ -50,6 +50,20 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   the team's season FG-by-distance and XP rates pulled toward the league by 32 games (was the
   recent window): DK kicker points missed 4.272 -> 3.828 (2025), 3.935 -> 3.659 (2026), 864
   team-games; XPs scaled by implied points added nothing. Lineups not replayed (player-level only).
+- Vegas lines in the game numbers (Dec 2026, prompted by CIN@IND wk 16: the team model had the
+  Colts 23.5-20.3 and 60% against Bengals -9.5 / 53.5). 436 games 2025-26 (week 3+, leak-free), the
+  team model alone vs the closing line: margin missed 9.41 / 10.51 vs 8.83 / 10.08 (2026 / 2025),
+  total 11.13 / 10.79 vs 10.19 / 10.13, winner 64.4% vs 65.6%; when 10+ points apart Vegas had the
+  winner 5 of 6, the model 2; the model's side of 7+ point total gaps hit 38%. Blend weights fit on
+  one season, tested on the other: 90-100% Vegas (win chance 50% one season, 100% the other). So
+  with a line the Slate card shows Vegas's implied team totals and no-vig moneyline win chance
+  (`withMarketGame` in lib/vegas-lines.js), the team model's own score as "Our model alone"
+  (`model.teamModel`); the "Model X over/under" edge text is gone. The Accuracy tab's game_winner
+  snapshot records what's shown. The props tabs' implied points use the line too
+  (`propsGameModel`): passing yards missed 67.97 -> 66.66 (852 QB games), rushing 19.89 -> 19.77
+  (2,373), receiving 19.17 -> 19.02 (5,816), anytime TD Brier 0.1447 -> 0.1432 (8,211), each better
+  in both seasons. DFS already used the line (lib/dfs-game-context.js). The team model still runs
+  where no line is posted yet.
 - The QB fix relies on ESPN's injury report; if ESPN lags, the app can name an injured starter.
 - DFS review after MIN@SF (2026 week 11, a 35-10 blowout; replayed leak-free on the real salary
   file): the 20 lineups were near-copies (McCaffrey 16-17/20, Purdy 15/20) because the 35% exposure

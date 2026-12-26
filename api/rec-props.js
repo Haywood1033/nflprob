@@ -3,6 +3,7 @@ const { fetchWeekSchedule, seasonFromQuery } = require('../lib/schedule.js');
 const { fetchTeamWeekStats, computeTeamEfficiency } = require('../lib/nflverse.js');
 const { fetchPlayerWeekStats, toNflverseAbbr } = require('../lib/player-stats.js');
 const { buildGameModel } = require('../lib/team-scoring.js');
+const { fetchGames, propsGameModel } = require('../lib/vegas-lines.js');
 const { computeRecUsage, computeRecDefenseAllowed, projectRecYards, getRecSignals } = require('../lib/rec-scoring.js');
 const { recencyWindow, recentGames } = require('../lib/recency-window.js');
 const { fetchTeamRoster, isHealthy, getRosterEntry } = require('../lib/roster.js');
@@ -65,9 +66,10 @@ async function handler(req, res) {
     return res.status(200).json({ week, players: [], error: 'No schedule found' });
   }
 
-  const [teamRows, playerRows] = await Promise.all([
+  const [teamRows, playerRows, marketGames] = await Promise.all([
     fetchTeamWeekStats(year),
     fetchPlayerWeekStats(year),
+    fetchGames().catch(() => null),
   ]);
   if (!playerRows?.length) return res.status(200).json({ week, players: [], error: 'Player stats unavailable' });
 
@@ -85,7 +87,7 @@ async function handler(req, res) {
   for (const g of schedule) {
     const homeEff = teamRows ? computeTeamEfficiency(teamRows, g.homeAbbr, throughWeek) : null;
     const awayEff = teamRows ? computeTeamEfficiency(teamRows, g.awayAbbr, throughWeek) : null;
-    const model = buildGameModel(homeEff, awayEff, { neutralSite: g.neutralSite });
+    const model = propsGameModel(buildGameModel(homeEff, awayEff, { neutralSite: g.neutralSite }), marketGames, year, week, g); // Vegas implied totals when there's a line
 
     const teamsInGame = [
       { abbr: g.homeAbbr, name: g.homeTeam, oppAbbr: g.awayAbbr, implied: model.homeImplied },

@@ -56,3 +56,16 @@ test('count markets parse and price', () => {
   const p = priceCount(1.8, x => passTdOverChance(1.8, x), { line: 1.5, overPrice: '+120', underPrice: '-150' });
   assert.equal(p.line, 1.5); assert.ok(p.modelOver > 40 && p.modelOver < 60); assert.ok(p.side === 'over' || p.side === 'under');
 });
+
+test('game card numbers come from the Vegas line when there is one', () => {
+  const { withMarketGame } = require('../lib/vegas-lines.js');
+  const { winProbFromDiff } = require('../lib/team-scoring.js');
+  const model = { homeImplied: 23.5, awayImplied: 20.3, total: 43.8, diff: 3.2, homeWinProb: 60.2, awayWinProb: 39.8 };
+  const g = withMarketGame(model, { homeSpread: 9.5, totalLine: 53.5, homeMoneyline: 358, awayMoneyline: -461 }, winProbFromDiff);
+  assert.equal(g.homeImplied, 22); assert.equal(g.awayImplied, 31.5); assert.equal(g.total, 53.5);
+  assert.ok(g.homeWinProb > 18 && g.homeWinProb < 24, g.homeWinProb);
+  assert.equal(g.teamModel.homeImplied, 23.5); assert.equal(g.source, 'vegas');
+  const noMl = withMarketGame(model, { homeSpread: -3, totalLine: 44 }, winProbFromDiff);
+  assert.ok(noMl.homeWinProb > 50);
+  assert.equal(withMarketGame(model, { homeSpread: null, totalLine: 44 }, winProbFromDiff), model);
+});

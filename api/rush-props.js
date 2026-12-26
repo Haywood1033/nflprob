@@ -7,7 +7,7 @@ const { computeRushUsage, computeRushDefenseAllowed, projectRushYards, getRushSi
 const { recencyWindow, recentGames } = require('../lib/recency-window.js');
 const { fetchTeamRoster, isHealthy, getRosterEntry } = require('../lib/roster.js');
 const { poolFromRoster, unmodeledRosterTeammates, findHistoricalTeam } = require('../lib/roster-pool.js');
-const { fetchGames, getMarketContext } = require('../lib/vegas-lines.js');
+const { fetchGames, getMarketContext, propsGameModel } = require('../lib/vegas-lines.js');
 const { resolveStarter } = require('../lib/qb-starter.js');
 
 const { playerDetail } = require('../lib/player-detail.js');
@@ -86,7 +86,7 @@ async function handler(req, res) {
   for (const g of schedule) {
     const homeEff = teamRows ? computeTeamEfficiency(teamRows, g.homeAbbr, throughWeek) : null;
     const awayEff = teamRows ? computeTeamEfficiency(teamRows, g.awayAbbr, throughWeek) : null;
-    const model = buildGameModel(homeEff, awayEff, { neutralSite: g.neutralSite });
+    const model = propsGameModel(buildGameModel(homeEff, awayEff, { neutralSite: g.neutralSite }), marketGames, year, week, g); // Vegas implied totals when there's a line
 
     const teamsInGame = [
       { abbr: g.homeAbbr, name: g.homeTeam, oppAbbr: g.awayAbbr, implied: model.homeImplied },

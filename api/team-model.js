@@ -7,12 +7,12 @@
 const { fetchWeekSchedule, seasonFromQuery } = require('../lib/schedule.js');
 const { fetchGameWeather } = require('../lib/weather.js');
 const { fetchTeamWeekStats, computeTeamEfficiency, toNflverseAbbr } = require('../lib/nflverse.js');
-const { buildGameModel } = require('../lib/team-scoring.js');
+const { buildGameModel, winProbFromDiff } = require('../lib/team-scoring.js');
 const { loadCalibration, applyGameCalibration } = require('../lib/calibration.js');
 const { recencyWindow } = require('../lib/recency-window.js');
 const { fetchGames } = require('../lib/nflverse-games.js');
 const { teamTrend } = require('../lib/team-trend.js');
-const { getMarketContext, marketEdge, withEspnLine } = require('../lib/vegas-lines.js');
+const { getMarketContext, marketEdge, withEspnLine, withMarketGame } = require('../lib/vegas-lines.js');
 const { fetchPlayerWeekStats } = require('../lib/player-stats.js');
 const { qbStatus } = require('../lib/qb-status.js');
 const { fetchNflverseRoster, departedFrom } = require('../lib/nflverse-roster.js');
@@ -95,16 +95,19 @@ module.exports = async function handler(req, res) {
     const homeQbStatus = playerSeasonRows ? qbStatus(homeQb.name, playerSeasonRows, toNflverseAbbr(g.homeAbbr), departed) : 'unknown';
     const awayQbStatus = playerSeasonRows ? qbStatus(awayQb.name, playerSeasonRows, toNflverseAbbr(g.awayAbbr), departed) : 'unknown';
 
-    const model = applyGameCalibration(buildGameModel(homeEff, awayEff, {
+    const teamOnly = applyGameCalibration(buildGameModel(homeEff, awayEff, {
       weather: gameWeather, neutralSite: g.neutralSite,
       homeRestDays: market.homeRestDays, awayRestDays: market.awayRestDays,
       homeQbStatus, awayQbStatus,
     }), cal);
+    // With a line, the card shows Vegas's numbers (they beat the team model on past games; see
+    // withMarketGame in lib/vegas-lines.js); the team model's own read stays as model.teamModel.
+    const model = withMarketGame(teamOnly, market, winProbFromDiff);
 
     // Model-vs-market edge: positive homeMarginEdge means the model favors the home team by
     // more than the market line does (and vice versa for away). Only meaningful once a real
     // line exists for this game.
-    const edge = marketEdge(model, market);
+    const edge = marketEdge(teamOnly, market);
 
     const trend = { home: teamTrend(teamRows, scheduleRows, g.homeAbbr, year, tw), away: teamTrend(teamRows, scheduleRows, g.awayAbbr, year, tw) };
 

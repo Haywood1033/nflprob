@@ -979,10 +979,10 @@ async function maybeSnapshotWeek(teamData, props) {
 
 function espnLogoUrl(abbr) { return abbr ? `https://a.espncdn.com/i/teamlogos/nfl/500/${abbr.toLowerCase()}.png` : ''; }
 // The model's total against the market's: "Model 5 over" / "Model 2.5 under" / "Model matches".
-function totalEdgeText(edge) {
-  if (edge == null) return '';
-  if (edge === 0) return 'Model matches';
-  return `Model ${Math.abs(edge)} ${edge > 0 ? 'over' : 'under'}`;
+// The team model's own score when the card shows Vegas's numbers (they've been more accurate).
+function teamModelText(g, m) {
+  const t = m && m.teamModel; if (!t) return '';
+  return `Our model alone: ${g.awayTeam} ${t.awayImplied} – ${g.homeTeam} ${t.homeImplied}`;
 }
 function weatherLabel(w) {
   if (!w || !Object.keys(w).length) return ''; if (w.dome) return '🏟 Dome';
@@ -1087,7 +1087,7 @@ function renderTeamModel(d, props) {
       <div class="slate-meta-row"><div class="slate-meta-item"><div class="slate-meta-val">${m.total??'—'}</div><div class="slate-meta-lbl">Total</div></div>
       <div class="slate-meta-item center"><div class="slate-meta-val" style="color:${awayFav?'var(--teal)':'var(--t3)'}">${m.awayWinProb??'—'}%</div><div class="slate-meta-lbl">${g.awayTeam} Win</div></div>
       <div class="slate-meta-item"><div class="slate-meta-val" style="color:${homeFav?'var(--teal)':'var(--t3)'}">${m.homeWinProb??'—'}%</div><div class="slate-meta-lbl">${g.homeTeam} Win</div></div></div>
-      ${market.available?`<div class="slate-market-row"><span>Vegas: ${market.homeSpread<0?g.homeTeam+' '+market.homeSpread:g.awayTeam+' '+(-market.homeSpread)} · O/U ${market.totalLine}</span><span class="${market.marketEdge?.totalEdge?'edge-pos':''}">${totalEdgeText(market.marketEdge?.totalEdge)}</span></div>`:''}
+      ${market.available?`<div class="slate-market-row"><span>Vegas: ${market.homeSpread<0?g.homeTeam+' '+market.homeSpread:g.awayTeam+' '+(-market.homeSpread)} · O/U ${market.totalLine}</span><span style="color:var(--t3)">${teamModelText(g, m)}</span></div>`:''}
       <div class="slate-targets">${gameTop?`<div class="slate-target-row"><span class="slate-target-lbl">Top Target</span><span class="slate-target-val">${gameTop.name}</span><span class="slate-target-prob">${gameTop.prob}%</span></div>`:''}
       ${awayTd[0]?`<div class="slate-target-row"><span class="slate-target-lbl">${g.awayTeam} TD</span><span class="slate-target-val">${awayTd[0].name}</span><span class="slate-target-prob">${awayTd[0].prob}%</span></div>`:''}
       ${homeTd[0]?`<div class="slate-target-row"><span class="slate-target-lbl">${g.homeTeam} TD</span><span class="slate-target-val">${homeTd[0].name}</span><span class="slate-target-prob">${homeTd[0].prob}%</span></div>`:''}</div>
@@ -1131,8 +1131,8 @@ function openSlateDrawer(idx) {
     <div class="slate-modal-section" style="padding:12px 0"><div class="slate-modal-section-hdr">Top Prop Projections (Game)</div>${allProps.slice(0,5).map(propRow).join('')||'<div class="gs-meta">No data</div>'}</div>
     ${market.available?`<div class="slate-modal-section" style="padding:12px 0"><div class="slate-modal-section-hdr">Market &amp; Risk Signals</div>
       <div class="slate-target-row"><span class="slate-target-lbl">Vegas Spread</span><span class="slate-target-val">${market.homeSpread<0?g.homeTeam+' '+market.homeSpread:g.awayTeam+' '+(-market.homeSpread)}</span></div>
-      <div class="slate-target-row"><span class="slate-target-lbl">Vegas Total</span><span class="slate-target-val">${market.totalLine}${market.marketEdge?.totalEdge!=null?` <span style="color:var(--t3)">(${totalEdgeText(market.marketEdge.totalEdge).toLowerCase()})</span>`:''}</span></div>
-      ${market.marketEdge?.homeMarginEdge!=null?`<div class="slate-target-row"><span class="slate-target-lbl">Model vs Market (margin)</span><span class="slate-target-val">${market.marketEdge.homeMarginEdge>0?g.homeTeam:g.awayTeam} by ${Math.abs(market.marketEdge.homeMarginEdge)} more pts</span></div>`:''}
+      <div class="slate-target-row"><span class="slate-target-lbl">Vegas Total</span><span class="slate-target-val">${market.totalLine}</span></div>
+      ${m.teamModel?`<div class="slate-target-row"><span class="slate-target-lbl">Our model alone</span><span class="slate-target-val">${g.awayTeam} ${m.teamModel.awayImplied} – ${g.homeTeam} ${m.teamModel.homeImplied}</span></div>`:''}
       ${market.keyNumber?`<div class="slate-target-row"><span class="slate-target-lbl">Key Number</span><span class="slate-target-val">${market.keyNumber.onHook?'On the hook at '+market.keyNumber.nearestKeyNumber:market.keyNumber.distance+' pts from '+market.keyNumber.nearestKeyNumber}</span></div>`:''}
       ${market.teaserCrossings?.length?`<div class="slate-target-row"><span class="slate-target-lbl">6pt Teaser Crosses</span><span class="slate-target-val">${market.teaserCrossings.join(', ')}</span></div>`:''}
       ${market.blowoutRisk?`<div class="slate-target-row"><span class="slate-target-lbl">Blowout Risk</span><span class="slate-target-val" style="text-transform:capitalize">${market.blowoutRisk}</span></div>`:''}
