@@ -1076,6 +1076,7 @@ function renderTeamModel(d, props) {
       backupTeam?`<span class="badge-backup">${backupTeam} Backup QB</span>`:'',
       market.keyNumber?.onHook?`<span class="badge-strongline">On The Hook (${market.keyNumber.nearestKeyNumber})</span>`:'',
       market.blowoutRisk?`<span class="badge-lean">${market.blowoutRisk==='high'?'High':'Mod'} Blowout Risk</span>`:'',
+      market.teaserLeg?`<span class="${market.teaserLeg.strong?'badge-strongline':'badge-lean'}">Teaser: ${market.teaserLeg.side==='home'?g.homeTeam:g.awayTeam} +${market.teaserLeg.teased}</span>`:'',
     ].filter(Boolean).join('');
     return `<div class="slate-card${isShootout?' shootout':''}" data-slate-idx="${i}">
       <div class="slate-hdr"><div class="slate-weather">${weatherText?icon('sun','color:var(--t3)')+' '+weatherText:''}</div>
@@ -1135,6 +1136,7 @@ function openSlateDrawer(idx) {
       ${m.teamModel?`<div class="slate-target-row"><span class="slate-target-lbl">Our model alone</span><span class="slate-target-val">${g.awayTeam} ${m.teamModel.awayImplied} – ${g.homeTeam} ${m.teamModel.homeImplied}</span></div>`:''}
       ${market.keyNumber?`<div class="slate-target-row"><span class="slate-target-lbl">Key Number</span><span class="slate-target-val">${market.keyNumber.onHook?'On the hook at '+market.keyNumber.nearestKeyNumber:market.keyNumber.distance+' pts from '+market.keyNumber.nearestKeyNumber}</span></div>`:''}
       ${market.teaserCrossings?.length?`<div class="slate-target-row"><span class="slate-target-lbl">6pt Teaser Crosses</span><span class="slate-target-val">${market.teaserCrossings.join(', ')}</span></div>`:''}
+      ${market.teaserLeg?`<div class="slate-target-row"><span class="slate-target-lbl">Teaser Leg</span><span class="slate-target-val">${market.teaserLeg.side==='home'?g.homeTeam:g.awayTeam} +${market.teaserLeg.line} → +${market.teaserLeg.teased}</span></div><div class="pp-note" style="margin:2px 0 8px">Underdogs of 1.5 to 2.5 points teased 6 points have covered ${market.teaserLeg.strong?'79% of the time since 2018 when the total is 49 or less':'77% of the time since 2018 (79% when the total is 49 or less)'}. A 2-team teaser at −120 needs 74% per leg to profit.</div>`:''}
       ${market.blowoutRisk?`<div class="slate-target-row"><span class="slate-target-lbl">Blowout Risk</span><span class="slate-target-val" style="text-transform:capitalize">${market.blowoutRisk}</span></div>`:''}
       <div class="slate-target-row"><span class="slate-target-lbl">Rest Days</span><span class="slate-target-val">${g.awayTeam} ${market.awayRestDays??'—'} · ${g.homeTeam} ${market.homeRestDays??'—'}</span></div>
       ${market.awayQbStatus==='backup'||market.homeQbStatus==='backup'?`<div class="slate-target-row"><span class="slate-target-lbl">QB Status</span><span class="slate-target-val" style="color:var(--red)">${market.awayQbStatus==='backup'?g.awayTeam+' backup ('+market.awayQbName+')':''}${market.awayQbStatus==='backup'&&market.homeQbStatus==='backup'?' · ':''}${market.homeQbStatus==='backup'?g.homeTeam+' backup ('+market.homeQbName+')':''}</span></div>`:''}
