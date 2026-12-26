@@ -64,6 +64,18 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   (2,373), receiving 19.17 -> 19.02 (5,816), anytime TD Brier 0.1447 -> 0.1432 (8,211), each better
   in both seasons. DFS already used the line (lib/dfs-game-context.js). The team model still runs
   where no line is posted yet.
+- Rebuilt team model vs the closing line (Dec 2026, tools/backtest/team-model/; 2,355 games 2018-26,
+  each predicted only from earlier weeks; settings tuned on 2021-22, judged on 2023-26 with the
+  mapping refit on earlier seasons each year). Opponent-adjusted offense / defense ratings (weighted
+  ridge on EPA per play and on points, recent games weighted up, last season carried in), the named
+  QB's own EPA per dropback vs the team's, home, rest, wind. Margin missed 10.17 vs Vegas 9.63,
+  totals 10.59 vs 10.17; its side vs the spread 46-48% at every gap size; blended with the line it
+  got weight 0 (0.05 once) in each test season for margin and total. Public team stats don't beat
+  the closing line, so game numbers stay on the line (above). Where an edge showed up: 6-point
+  teaser legs on closing lines 2018-26: underdogs +1.5 to +2.5 (teased to +7.5 to +8.5) won 298 of
+  385 (77.4%; with a total of 49 or less 79.0% of 324; above 73.9% in 8 of 9 seasons), vs 73.9%
+  needed for a 2-team teaser at -120 (more at -130); favorites -7.5 to -8.5 won 69.8% (below
+  break-even); all legs 70.4%. Not on the page yet.
 - The QB fix relies on ESPN's injury report; if ESPN lags, the app can name an injured starter.
 - DFS review after MIN@SF (2026 week 11, a 35-10 blowout; replayed leak-free on the real salary
   file): the 20 lineups were near-copies (McCaffrey 16-17/20, Purdy 15/20) because the 35% exposure
