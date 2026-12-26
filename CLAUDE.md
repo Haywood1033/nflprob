@@ -75,9 +75,13 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   teaser legs on closing lines 2018-26: underdogs +1.5 to +2.5 (teased to +7.5 to +8.5) won 298 of
   385 (77.4%; with a total of 49 or less 79.0% of 324; above 73.9% in 8 of 9 seasons), vs 73.9%
   needed for a 2-team teaser at -120 (more at -130); favorites -7.5 to -8.5 won 69.8% (below
-  break-even); all legs 70.4%. On the Slate tab: a "Teaser: <dog> +8.5" badge (stronger style when
-  the total is 49 or less) and a Teaser Leg row with the record in the game drawer (`teaserLeg` in
-  lib/vegas-lines.js); favorites aren't flagged.
+  break-even); all legs 70.4%. By total: small dogs with a total of 49 or less 79.0% (324), over 49
+  68.9% (61), so only the first is flagged. Slate tab: a "Teaser: <dog> +8.5" badge and a Teaser
+  Leg row in the game drawer (`teaserLeg` in lib/vegas-lines.js). Parlay Builder "Teaser" sub-tab
+  (`renderTeaserBuilder`, `TEASER_RATES` in app.html): every side of every game not yet started
+  with its teased line and the historical win rate of its kind of leg; best 2- and 3-team teasers
+  from the flagged legs (one per game); tick legs to build your own (combined = product of rates,
+  shown against the 2-team -120 / 3-team +160 break-even).
 - The QB fix relies on ESPN's injury report; if ESPN lags, the app can name an injured starter.
 - DFS review after MIN@SF (2026 week 11, a 35-10 blowout; replayed leak-free on the real salary
   file): the 20 lineups were near-copies (McCaffrey 16-17/20, Purdy 15/20) because the 35% exposure

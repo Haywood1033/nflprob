@@ -73,6 +73,7 @@ test('game card numbers come from the Vegas line when there is one', () => {
 test('teaser leg: underdogs of 1.5 to 2.5 only', () => {
   const { teaserLeg } = require('../lib/vegas-lines.js');
   assert.deepEqual(teaserLeg(2.5, 44), { side: 'away', line: 2.5, teased: 8.5, strong: true }); // home favored by 2.5: away dog
-  assert.deepEqual(teaserLeg(-1.5, 51), { side: 'home', line: 1.5, teased: 7.5, strong: false });
+  assert.equal(teaserLeg(-1.5, 51), null); // high total: below break-even
+  assert.deepEqual(teaserLeg(-1.5, 47), { side: 'home', line: 1.5, teased: 7.5, strong: true });
   assert.equal(teaserLeg(3, 44), null); assert.equal(teaserLeg(-7.5, 44), null); assert.equal(teaserLeg(1, 44), null); assert.equal(teaserLeg(null, 44), null);
 });
