@@ -57,8 +57,11 @@ ufcprob), each its own repo and Vercel project, sharing the same stack and desig
   winner 5 of 6, the model 2; the model's side of 7+ point total gaps hit 38%. Blend weights fit on
   one season, tested on the other: 90-100% Vegas (win chance 50% one season, 100% the other). So
   with a line the Slate card shows Vegas's implied team totals and no-vig moneyline win chance
-  (`withMarketGame` in lib/vegas-lines.js), the team model's own score as "Our model alone"
-  (`model.teamModel`); the "Model X over/under" edge text is gone. The Accuracy tab's game_winner
+  (`withMarketGame` in lib/vegas-lines.js). The card gives one bet line (`gameBetText`): the teaser
+  leg when there is one, else "No edge on the spread or total"; the team model's own score
+  (`model.teamModel`) is only in the game drawer ("Our stats-only model"), and the Lean badge is
+  off when a line exists (it only named the favorite). The owner found the card's two scores
+  conflicting (Dec 2026). The Accuracy tab's game_winner
   snapshot records what's shown. The props tabs' implied points use the line too
   (`propsGameModel`): passing yards missed 67.97 -> 66.66 (852 QB games), rushing 19.89 -> 19.77
   (2,373), receiving 19.17 -> 19.02 (5,816), anytime TD Brier 0.1447 -> 0.1432 (8,211), each better
